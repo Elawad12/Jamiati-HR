@@ -106,8 +106,7 @@ service cloud.firestore {
      */
     match /employees/{employeeId} {
       allow get, list: if isSignedIn();
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && isExistingDoc();
+      allow create, update, delete: if isAdmin();
     }
 
     /**
@@ -119,8 +118,7 @@ service cloud.firestore {
      */
     match /departments/{departmentId} {
       allow get, list: if isSignedIn();
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && isExistingDoc();
+      allow create, update, delete: if isAdmin();
     }
 
     /**
@@ -132,8 +130,7 @@ service cloud.firestore {
      */
     match /job_titles/{jobTitleId} {
       allow get, list: if isSignedIn();
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && isExistingDoc();
+      allow create, update, delete: if isAdmin();
     }
 
     /**
@@ -145,8 +142,7 @@ service cloud.firestore {
      */
     match /salary_grades/{salaryGradeId} {
       allow get, list: if isSignedIn();
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && isExistingDoc();
+      allow create, update, delete: if isAdmin();
     }
 
     /**
@@ -157,9 +153,7 @@ service cloud.firestore {
      * @principle Enforces strict confidentiality for highly sensitive financial data.
      */
     match /payrolls/{payrollId} {
-      allow get, list: if isAdmin();
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && isExistingDoc();
+      allow get, list, create, update, delete: if isAdmin();
     }
 
     /**
@@ -187,8 +181,7 @@ service cloud.firestore {
      */
     match /roles/{roleId} {
       allow get, list: if isSignedIn();
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && isExistingDoc();
+      allow create, update, delete: if isAdmin();
     }
 
     /**
@@ -199,9 +192,19 @@ service cloud.firestore {
      * @principle Secures critical operational logs, ensuring they can only be accessed by privileged accounts.
      */
     match /backup_logs/{backupLogId} {
-      allow get, list: if isAdmin();
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && isExistingDoc();
+      allow get, list, create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Stores general application settings. Writable by admins.
+     * @path /settings/{settingId}
+     * @allow (get) Any signed-in user can read the settings.
+     * @deny (create) A regular user tries to create a new setting document.
+     * @principle Allows configuration data to be read system-wide while protecting it.
+     */
+     match /settings/{settingId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
   }
 }

@@ -12,19 +12,61 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 import React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useForm, Controller } from 'react-hook-form';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
+
+type GeneralSettingsForm = {
+  universityName: string;
+};
 
 export default function SettingsPage() {
   const firestore = useFirestore();
+  const { toast } = useToast();
+
+  // Salary Grades Data
   const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
-  const { data: salaryGradesData, isLoading } = useCollection<any>(salaryGradesQuery);
+  const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
+  
+  // Roles Data
+  const rolesQuery = useMemoFirebase(() => collection(firestore, 'roles'), [firestore]);
+  const { data: rolesData, isLoading: rolesLoading } = useCollection<any>(rolesQuery);
+
+  // General Settings Data
+  const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
+  const { data: settingsData, isLoading: settingsLoading } = useDoc<GeneralSettingsForm>(settingsDocRef);
+  
+  const isLoading = salaryGradesLoading || rolesLoading || settingsLoading;
+
+  const { control, handleSubmit, reset } = useForm<GeneralSettingsForm>({
+    defaultValues: {
+      universityName: ''
+    }
+  });
+  
+  // Reset form when settings data loads
+  React.useEffect(() => {
+    if (settingsData) {
+      reset(settingsData);
+    }
+  }, [settingsData, reset]);
+
+  const onSaveGeneralSettings = (data: GeneralSettingsForm) => {
+    if(!settingsDocRef) return;
+    setDocumentNonBlocking(settingsDocRef, data, { merge: true });
+    toast({
+      title: "Settings Saved",
+      description: "Your general settings have been updated.",
+    });
+  };
 
   const sortedGrades = React.useMemo(() => {
     if (!salaryGradesData) return [];
-    // First, create a map to group steps by grade
     const gradesMap = new Map<number, any[]>();
     salaryGradesData.forEach(grade => {
         if (!gradesMap.has(grade.grade)) {
@@ -32,17 +74,12 @@ export default function SettingsPage() {
         }
         gradesMap.get(grade.grade)?.push(grade);
     });
-
-    // Then, sort each group of steps
-    gradesMap.forEach((steps, grade) => {
+    gradesMap.forEach((steps) => {
         steps.sort((a, b) => a.step - b.step);
     });
-    
-    // Finally, convert the map to an array and sort by grade
     return Array.from(gradesMap.entries())
       .sort((a, b) => a[0] - b[0])
       .map(([grade, steps]) => ({ grade, steps }));
-
   }, [salaryGradesData]);
 
   return (
@@ -64,7 +101,7 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {isLoading ? (
+              {salaryGradesLoading ? (
                  <div className="space-y-2">
                     {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
                  </div>
@@ -94,8 +131,25 @@ export default function SettingsPage() {
               <CardTitle>Roles & Permissions</CardTitle>
               <CardDescription>Manage user roles and their access levels.</CardDescription>
             </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">Role management interface will be available here.</p>
+            <CardContent className="space-y-4">
+              {rolesLoading ? (
+                <div className="space-y-4">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : (
+                rolesData?.map(role => (
+                  <div key={role.id} className="rounded-lg border p-4">
+                    <h3 className="font-semibold">{role.name}</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {role.permissions.map((permission: string) => (
+                        <Badge key={permission} variant="secondary">{permission}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -125,12 +179,28 @@ export default function SettingsPage() {
               <CardTitle>General Settings</CardTitle>
               <CardDescription>General application settings.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-               <div className="space-y-2">
-                <Label htmlFor="university-name">University Name</Label>
-                <Input id="university-name" defaultValue="Jamiati University" />
-              </div>
-              <Button>Save Changes</Button>
+            <CardContent>
+              {settingsLoading ? (
+                 <div className="space-y-4">
+                  <Skeleton className="h-6 w-32" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-32" />
+                 </div>
+              ) : (
+                <form onSubmit={handleSubmit(onSaveGeneralSettings)} className="space-y-4">
+                   <div className="space-y-2">
+                    <Label htmlFor="university-name">University Name</Label>
+                    <Controller
+                        name="universityName"
+                        control={control}
+                        render={({ field }) => (
+                            <Input id="university-name" {...field} />
+                        )}
+                    />
+                  </div>
+                  <Button type="submit">Save Changes</Button>
+                </form>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

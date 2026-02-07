@@ -263,6 +263,21 @@
         "backupTime",
         "status"
       ]
+    },
+    "GeneralSettings": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GeneralSettings",
+      "type": "object",
+      "description": "Stores general application settings.",
+      "properties": {
+        "universityName": {
+          "type": "string",
+          "description": "The name of the university."
+        }
+      },
+      "required": [
+        "universityName"
+      ]
     }
   },
   "auth": {
@@ -400,8 +415,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/settings/{settingId}",
+        "definition": {
+          "entityName": "GeneralSettings",
+          "schema": {
+            "$ref": "#/backend/entities/GeneralSettings"
+          },
+          "description": "Stores general application settings. Only a single document, 'general', should exist in this collection.",
+          "params": [
+            {
+              "name": "settingId",
+              "description": "The unique identifier for the settings document, which should be 'general'."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to support the Jamiati HR system, focusing on security, scalability, and ease of debugging. The design prioritizes Authorization Independence by denormalizing relevant authorization data, avoiding chained `get()` calls in security rules.  Data is segregated into collections based on access patterns, enabling straightforward security rule definitions.  The use of path-based ownership and membership maps enhances security and simplifies list operations (QAPs).  Explicit state modeling and consistent naming conventions improve data clarity and maintainability.\n\nSpecifically:\n\n*   `/employees`: Stores employee data. `departmentId`, `jobTitleId`, and `salaryGradeId` fields are used for relationship management.\n*   `/departments`: Stores department information.\n*   `/job_titles`: Stores job title information.\n*   `/salary_grades`: Stores salary grade information.\n*   `/payrolls`: Stores payroll data.  `employeeId` field is used for relationship management.\n*   `/users/{userId}`: Stores user profiles.  Path-based ownership ensures that only the user can access their profile data.\n*   `/roles`: Stores role information.\n*   `/backup_logs`: Stores backup logs.  Accessible to administrators only (requires a separate mechanism for admin role assignment).\n\nAuthorization Independence:\n\n*   The primary method for ensuring Authorization Independence is to avoid complex `get()` calls in security rules. Role-based access control is implemented with a separate roles collection, avoiding the need to fetch user roles from their documents during authorization. While the data model doesn't explicitly denormalize authorization data into every document, the design allows for efficient queries and rule definitions based on document paths and properties.\n\nQAPs (Rules are not Filters):\n\n*   The structure supports secure `list` operations by segregating data based on access patterns. For example, employee data is stored in the `/employees` collection, and security rules can be applied to control access to this collection based on the user's role and permissions, retrieved through a dedicated function rather than filtering based on document content. Backups are accessible only to administrators, meaning there's no need to design rules that filter results. Payroll information might be restricted to HR managers and the employee themselves, which can be implemented without having to load and filter all payroll documents.\n"
+    "reasoning": "The Firestore data structure is designed to support the Jamiati HR system, focusing on security, scalability, and ease of debugging. The design prioritizes Authorization Independence by denormalizing relevant authorization data, avoiding chained `get()` calls in security rules.  Data is segregated into collections based on access patterns, enabling straightforward security rule definitions.  The use of path-based ownership and membership maps enhances security and simplifies list operations (QAPs).  Explicit state modeling and consistent naming conventions improve data clarity and maintainability.\n\nSpecifically:\n\n*   `/employees`: Stores employee data. `departmentId`, `jobTitleId`, and `salaryGradeId` fields are used for relationship management.\n*   `/departments`: Stores department information.\n*   `/job_titles`: Stores job title information.\n*   `/salary_grades`: Stores salary grade information.\n*   `/payrolls`: Stores payroll data.  `employeeId` field is used for relationship management.\n*   `/users/{userId}`: Stores user profiles.  Path-based ownership ensures that only the user can access their profile data.\n*   `/roles`: Stores role information.\n*   `/backup_logs`: Stores backup logs.  Accessible to administrators only (requires a separate mechanism for admin role assignment).\n*   `/settings/{settingId}`: A new collection to store general application settings, like the university name. A single document with a fixed ID like 'general' will hold all these settings.\n\nAuthorization Independence:\n\n*   The primary method for ensuring Authorization Independence is to avoid complex `get()` calls in security rules. Role-based access control is implemented with a separate roles collection, avoiding the need to fetch user roles from their documents during authorization. While the data model doesn't explicitly denormalize authorization data into every document, the design allows for efficient queries and rule definitions based on document paths and properties.\n\nQAPs (Rules are not Filters):\n\n*   The structure supports secure `list` operations by segregating data based on access patterns. For example, employee data is stored in the `/employees` collection, and security rules can be applied to control access to this collection based on the user's role and permissions, retrieved through a dedicated function rather than filtering based on document content. Backups are accessible only to administrators, meaning there's no need to design rules that filter results. Payroll information might be restricted to HR managers and the employee themselves, which can be implemented without having to load and filter all payroll documents.\n"
   }
 }
