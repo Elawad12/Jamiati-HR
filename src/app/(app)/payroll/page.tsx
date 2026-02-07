@@ -260,7 +260,7 @@ export default function PayrollPage() {
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
       <PageHeader title="Payroll">
         <div className="flex items-center gap-4">
-            <p className="text-sm text-muted-foreground">Next Run: {isLoading ? <Skeleton className="h-4 w-24 inline-block"/> : nextPayrollDate}</p>
+            <div className="text-sm text-muted-foreground">Next Run: {isLoading ? <Skeleton className="h-4 w-24 inline-block"/> : nextPayrollDate}</div>
             <AlertDialog>
             <AlertDialogTrigger asChild>
                 <Button disabled={isLoading || isPayrollRunning}>
