@@ -18,6 +18,7 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
+import { useDictionary } from './dictionary-provider';
 
 const formSchema = z.object({
   employeeId: z.string({ required_error: 'Please select an employee.' }),
@@ -34,6 +35,7 @@ type AddAdvanceFormProps = {
 export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const dict = useDictionary();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -50,8 +52,8 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
       .then(() => {
         const employee = employees.find(e => e.id === values.employeeId);
         toast({
-          title: 'Advance Added',
-          description: `Advance for ${[employee.firstName, employee.middleName, employee.thirdName, employee.lastName].filter(Boolean).join(' ')} has been recorded.`,
+          title: dict.advances.toasts.added,
+          description: dict.advances.toasts.addedDescription.replace('{employeeName}', [employee.firstName, employee.middleName, employee.thirdName, employee.lastName].filter(Boolean).join(' ')),
         });
         onSuccess();
         form.reset();
@@ -69,11 +71,11 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
           name="employeeId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Employee</FormLabel>
+              <FormLabel>{dict.advances.form.employee}</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select an employee" />
+                    <SelectValue placeholder={dict.advances.form.selectEmployee} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -93,7 +95,7 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
           name="amount"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Amount (SDG)</FormLabel>
+              <FormLabel>{dict.advances.form.amount}</FormLabel>
               <FormControl>
                 <Input type="number" placeholder="e.g. 5000" {...field} />
               </FormControl>
@@ -106,7 +108,7 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
           name="date"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Date</FormLabel>
+              <FormLabel>{dict.advances.form.date}</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>
@@ -117,7 +119,7 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
                         !field.value && 'text-muted-foreground'
                       )}
                     >
-                      {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
+                      {field.value ? format(field.value, 'PPP') : <span>{dict.employeeForm.pickDate}</span>}
                       <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                     </Button>
                   </FormControl>
@@ -141,15 +143,15 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
           name="reason"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Reason (Optional)</FormLabel>
+              <FormLabel>{dict.advances.form.reason}</FormLabel>
               <FormControl>
-                <Textarea placeholder="Reason for the advance..." {...field} />
+                <Textarea placeholder={dict.advances.form.reason} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button type="submit">Add Advance</Button>
+        <Button type="submit">{dict.advances.addAdvance}</Button>
       </form>
     </Form>
   );

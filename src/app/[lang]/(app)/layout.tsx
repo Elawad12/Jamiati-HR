@@ -67,14 +67,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const dict = useDictionary();
 
   const navItems = [
-    { href: "/dashboard", icon: LayoutDashboard, label: dict.nav.dashboard },
-    { href: "/employees", icon: Users, label: dict.nav.employees },
-    { href: "/attendance", icon: CalendarCheck, label: dict.nav.attendance },
-    { href: "/users", icon: UserCog, label: dict.nav.userManagement },
-    { href: "/payroll", icon: CreditCard, label: dict.nav.payroll },
-    { href: "/advances", icon: HandCoins, label: dict.nav.advances },
-    { href: "/reports", icon: FileText, label: dict.nav.reports },
-    { href: "/settings", icon: Settings, label: dict.nav.settings },
+    { href: `/${lang}/dashboard`, icon: LayoutDashboard, label: dict.nav.dashboard },
+    { href: `/${lang}/employees`, icon: Users, label: dict.nav.employees },
+    { href: `/${lang}/attendance`, icon: CalendarCheck, label: dict.nav.attendance },
+    { href: `/${lang}/users`, icon: UserCog, label: dict.nav.userManagement },
+    { href: `/${lang}/payroll`, icon: CreditCard, label: dict.nav.payroll },
+    { href: `/${lang}/advances`, icon: HandCoins, label: dict.nav.advances },
+    { href: `/${lang}/reports`, icon: FileText, label: dict.nav.reports },
+    { href: `/${lang}/settings`, icon: Settings, label: dict.nav.settings },
   ];
 
   useEffect(() => {
@@ -129,7 +129,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider>
-      <Sidebar>
+      <Sidebar side={lang === 'ar' ? 'right' : 'left'}>
         <SidebarHeader>
           <div className="flex h-12 items-center gap-2 p-2">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-7 shrink-0 text-sidebar-primary">

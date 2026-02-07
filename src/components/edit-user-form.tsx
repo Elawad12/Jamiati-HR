@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useFirestore, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { useDictionary } from './dictionary-provider';
 
 const formSchema = z.object({
   roleId: z.string({ required_error: 'Please select a role.' }),
@@ -24,6 +25,7 @@ type EditUserFormProps = {
 export function EditUserForm({ user, roles, onSuccess }: EditUserFormProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const dict = useDictionary();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -36,8 +38,8 @@ export function EditUserForm({ user, roles, onSuccess }: EditUserFormProps) {
     const userDocRef = doc(firestore, 'users', user.id);
     updateDocumentNonBlocking(userDocRef, { roleId: values.roleId });
     toast({
-      title: 'User Role Updated',
-      description: `${user.username}'s role has been successfully updated.`,
+      title: dict.users.toasts.roleUpdated,
+      description: dict.users.toasts.roleUpdatedDescription.replace('{username}', user.username),
     });
     onSuccess();
   }
@@ -50,11 +52,11 @@ export function EditUserForm({ user, roles, onSuccess }: EditUserFormProps) {
           name="roleId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Role</FormLabel>
+              <FormLabel>{dict.users.form.role}</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select a role" />
+                    <SelectValue placeholder={dict.users.form.assignRole} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -69,7 +71,7 @@ export function EditUserForm({ user, roles, onSuccess }: EditUserFormProps) {
             </FormItem>
           )}
         />
-        <Button type="submit">Save Changes</Button>
+        <Button type="submit">{dict.users.form.save}</Button>
       </form>
     </Form>
   );

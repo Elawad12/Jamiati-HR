@@ -15,6 +15,7 @@ import { firebaseConfig } from '@/firebase/config';
 import { useFirestore } from '@/firebase';
 import { Skeleton } from './ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { useDictionary } from './dictionary-provider';
 
 const formSchema = z.object({
   username: z.string().optional(),
@@ -31,6 +32,7 @@ type AddUserFormProps = {
 export function AddUserForm({ roles, onSuccess }: AddUserFormProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const dict = useDictionary();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -43,22 +45,7 @@ export function AddUserForm({ roles, onSuccess }: AddUserFormProps) {
   });
 
   function getAuthErrorMessage(error: any): string {
-    switch (error.code) {
-        case 'auth/invalid-email':
-            return 'Please enter a valid email address.';
-        case 'auth/user-disabled':
-            return 'This user account has been disabled.';
-        case 'auth/user-not-found':
-        case 'auth/wrong-password':
-        case 'auth/invalid-credential':
-            return 'Invalid email or password.';
-        case 'auth/email-already-in-use':
-            return 'An account already exists with this email address.';
-        case 'auth/weak-password':
-            return 'The password is too weak. Please use a stronger password.';
-        default:
-            return 'An unexpected error occurred. Please try again.';
-    }
+    return dict.authErrors[error.code as keyof typeof dict.authErrors] || dict.authErrors.default;
   }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -82,15 +69,15 @@ export function AddUserForm({ roles, onSuccess }: AddUserFormProps) {
       await setDoc(userDocRef, newUserDoc);
 
       toast({
-        title: 'User Created',
-        description: `Account for ${values.email} has been created successfully.`,
+        title: dict.users.toasts.userCreated,
+        description: dict.users.toasts.userCreatedDescription.replace('{email}', values.email),
       });
       onSuccess();
       form.reset();
     } catch (error: any) {
       toast({
         variant: 'destructive',
-        title: 'User Creation Failed',
+        title: dict.users.toasts.creationFailed,
         description: getAuthErrorMessage(error),
       });
     } finally {
@@ -107,7 +94,7 @@ export function AddUserForm({ roles, onSuccess }: AddUserFormProps) {
           name="username"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Username (Optional)</FormLabel>
+              <FormLabel>{dict.users.form.username}</FormLabel>
               <FormControl>
                 <Input placeholder="e.g. john.doe" {...field} />
               </FormControl>
@@ -120,7 +107,7 @@ export function AddUserForm({ roles, onSuccess }: AddUserFormProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>{dict.common.email}</FormLabel>
               <FormControl>
                 <Input type="email" placeholder="user@example.com" {...field} />
               </FormControl>
@@ -133,7 +120,7 @@ export function AddUserForm({ roles, onSuccess }: AddUserFormProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Password</FormLabel>
+              <FormLabel>{dict.users.form.password}</FormLabel>
               <FormControl>
                 <Input type="password" {...field} />
               </FormControl>
@@ -146,11 +133,11 @@ export function AddUserForm({ roles, onSuccess }: AddUserFormProps) {
           name="roleId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Role</FormLabel>
+              <FormLabel>{dict.users.form.role}</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Assign a role" />
+                    <SelectValue placeholder={dict.users.form.assignRole} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -169,10 +156,10 @@ export function AddUserForm({ roles, onSuccess }: AddUserFormProps) {
           {isSubmitting ? (
             <>
               <Skeleton className="mr-2 h-4 w-4 animate-spin rounded-full" />
-              Creating...
+              {dict.users.form.creating}
             </>
           ) : (
-            'Create User'
+            dict.users.form.createUser
           )}
         </Button>
       </form>

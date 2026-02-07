@@ -315,7 +315,7 @@ export default function SettingsPage({ params: { lang } }: { params: { lang: Loc
       <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
         <PageHeader title={dict.settings.title} />
         <Tabs defaultValue="general">
-          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 md:w-auto">
+          <TabsList className="flex h-auto w-full flex-wrap sm:w-auto">
             <TabsTrigger value="general">{dict.settings.tabs.general}</TabsTrigger>
             <TabsTrigger value="organization">{dict.settings.tabs.organization}</TabsTrigger>
             <TabsTrigger value="salary">{dict.settings.tabs.salary}</TabsTrigger>

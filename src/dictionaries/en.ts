@@ -42,7 +42,7 @@ const dictionary = {
         "settings": "Settings"
     },
     "login": {
-        "title": "University HR",
+        "title": "Jamiati HR",
         "description": "Enter your email below to login to your account",
         "forgotPassword": "Forgot your password?",
         "login": "Login"
