@@ -192,7 +192,7 @@ export default function SettingsPage() {
   const editPayrollComponentForm = useGenericForm(payrollComponentSchema, {});
 
   const openDialog = (dialog: keyof typeof dialogs, state = true) => setDialogs(prev => ({...prev, [dialog]: state}));
-  const closeDialog = (dialog: keyof typeof dialogs) => setDialogs(prev => ({...prev, [dialog]: state}));
+  const closeDialog = (dialog: keyof typeof dialogs) => setDialogs(prev => ({...prev, [dialog]: false}));
   
   // Handlers
   const handleEditRequest = (item: any, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role' | 'payrollComponent') => {
