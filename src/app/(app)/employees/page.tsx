@@ -5,6 +5,7 @@ import {
   PlusCircle,
   Search
 } from "lucide-react";
+import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -27,22 +28,49 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { Skeleton } from "@/components/ui/skeleton";
 
-
-const rawEmployees = [
-  { id: "EMP001", name: "Fatima Al-Sayed", email: "fatima.alsayed@example.com", department: "Faculty of Arts", title: "Professor", status: "Active", avatarId: "emp-avatar-1" },
-  { id: "EMP002", name: "Ahmed Ibrahim", email: "ahmed.ibrahim@example.com", department: "Engineering", title: "Lecturer", status: "Active", avatarId: "emp-avatar-2" },
-  { id: "EMP003", name: "Zainab Mahmoud", email: "zainab.mahmoud@example.com", department: "Administration", title: "HR Coordinator", status: "Active", avatarId: "emp-avatar-3" },
-  { id: "EMP004", name: "Youssef Hassan", email: "youssef.hassan@example.com", department: "Faculty of Science", title: "Lab Technician", status: "On Leave", avatarId: "emp-avatar-4" },
-  { id: "EMP005", name: "Nour Khalil", email: "nour.khalil@example.com", department: "Support Staff", title: "IT Support Specialist", status: "Active", avatarId: "emp-avatar-5" },
-];
-
-const employees = rawEmployees.map(emp => {
-    const placeholder = PlaceHolderImages.find(p => p.id === emp.avatarId);
-    return { ...emp, avatarUrl: placeholder?.imageUrl, avatarHint: placeholder?.imageHint };
-});
 
 export default function EmployeesPage() {
+  const firestore = useFirestore();
+
+  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
+
+  const departmentsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+  const { data: departmentsData, isLoading: departmentsLoading } = useCollection<any>(departmentsQuery);
+
+  const jobTitlesQuery = useMemoFirebase(() => collection(firestore, 'job_titles'), [firestore]);
+  const { data: jobTitlesData, isLoading: jobTitlesLoading } = useCollection<any>(jobTitlesQuery);
+
+  const isLoading = employeesLoading || departmentsLoading || jobTitlesLoading;
+
+  const employees = React.useMemo(() => {
+    if (!employeesData || !departmentsData || !jobTitlesData) {
+        return [];
+    }
+    return employeesData.map(emp => {
+        const department = departmentsData.find(d => d.id === emp.departmentId);
+        const jobTitle = jobTitlesData.find(j => j.id === emp.jobTitleId);
+
+        const avatarIndex = emp.id ? (emp.id.charCodeAt(emp.id.length - 1) % 5) + 1 : 1;
+        const avatarId = `emp-avatar-${avatarIndex}`;
+        const avatarPlaceholder = PlaceHolderImages.find(p => p.id === avatarId);
+
+        return {
+            ...emp,
+            name: `${emp.firstName} ${emp.lastName}`,
+            department: department?.name || emp.departmentId,
+            title: jobTitle?.title || emp.jobTitleId,
+            status: 'Active', // Hardcoded status as it is not in the data model
+            avatarUrl: avatarPlaceholder?.imageUrl,
+            avatarHint: avatarPlaceholder?.imageHint,
+        };
+    });
+  }, [employeesData, departmentsData, jobTitlesData]);
+
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
       <PageHeader title="Employees">
@@ -75,45 +103,77 @@ export default function EmployeesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {employees.map((employee) => (
-                <TableRow key={employee.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-9 w-9">
-                        <AvatarImage src={employee.avatarUrl} alt={employee.name} data-ai-hint={employee.avatarHint} />
-                        <AvatarFallback>{employee.name.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <div className="grid gap-0.5">
-                        <p className="font-medium">{employee.name}</p>
-                        <p className="text-sm text-muted-foreground">{employee.email}</p>
+              {isLoading ? (
+                [...Array(5)].map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Skeleton className="h-9 w-9 rounded-full" />
+                        <div className="grid gap-1">
+                          <Skeleton className="h-4 w-24" />
+                          <Skeleton className="h-3 w-32" />
+                        </div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">{employee.department}</TableCell>
-                  <TableCell className="hidden md:table-cell">{employee.title}</TableCell>
-                  <TableCell>
-                    <Badge variant={employee.status === "Active" ? "secondary" : "outline"}>
-                      {employee.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
-                        <DropdownMenuItem>View Profile</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">Deactivate</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
+                    <TableCell>
+                      <div className="flex justify-end">
+                        <Skeleton className="h-8 w-8" />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : employees.length > 0 ? (
+                employees.map((employee) => (
+                  <TableRow key={employee.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-9 w-9">
+                          <AvatarImage src={employee.avatarUrl} alt={employee.name} data-ai-hint={employee.avatarHint} />
+                          <AvatarFallback>{employee.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div className="grid gap-0.5">
+                          <p className="font-medium">{employee.name}</p>
+                          <p className="text-sm text-muted-foreground">{employee.email}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">{employee.department}</TableCell>
+                    <TableCell className="hidden md:table-cell">{employee.title}</TableCell>
+                    <TableCell>
+                      <Badge variant={employee.status === "Active" ? "secondary" : "outline"}>
+                        {employee.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem>Edit</DropdownMenuItem>
+                            <DropdownMenuItem>View Profile</DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive">Deactivate</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center">
+                    No employees found.
                   </TableCell>
                 </TableRow>
-              ))}
+              )}
             </TableBody>
           </Table>
         </CardContent>
