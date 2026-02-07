@@ -2,8 +2,10 @@
 
 import { Button } from "./ui/button";
 import { Printer } from "lucide-react";
+import { useDictionary } from "./dictionary-provider";
 
 export function PrintableContent({ children }: { children: React.ReactNode }) {
+    const dict = useDictionary();
 
     const handlePrint = () => {
         window.print();
@@ -40,7 +42,7 @@ export function PrintableContent({ children }: { children: React.ReactNode }) {
             `}</style>
             <div className="flex justify-end mb-4 no-print">
                 <Button onClick={handlePrint}>
-                    <Printer className="mr-2 h-4 w-4" /> Print
+                    <Printer className="mr-2 h-4 w-4" /> {dict.common.print}
                 </Button>
             </div>
             <div className="printable-area border rounded-md bg-white text-black font-serif">
