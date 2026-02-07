@@ -19,22 +19,27 @@ export function ViewSlipDetails({ slip }: ViewSlipDetailsProps) {
 
   const { basicSalary, earnings, deductions, grossSalary, totalDeductions, netSalary } = slip;
 
+  // Ensure earnings and deductions are objects to prevent errors during destructuring or access
+  const safeEarnings = earnings || {};
+  const safeDeductions = deductions || {};
+
+
   return (
     <div className="space-y-4 py-4 text-sm">
       <div>
         <h4 className="mb-2 font-semibold text-base">Earnings</h4>
         <div className="space-y-1 pl-2">
-            <DetailRow label="Basic Salary" value={basicSalary} />
-            {earnings.costOfLiving > 0 && <DetailRow label="Cost of Living" value={earnings.costOfLiving} />}
-            {earnings.transportation > 0 && <DetailRow label="Transportation" value={earnings.transportation} />}
-            {earnings.housing > 0 && <DetailRow label="Housing" value={earnings.housing} />}
-            {earnings.natureOfWork > 0 && <DetailRow label="Nature of Work" value={earnings.natureOfWork} />}
-            {earnings.clothing > 0 && <DetailRow label="Clothing" value={earnings.clothing} />}
-            {earnings.books > 0 && <DetailRow label="Books" value={earnings.books} />}
-            {earnings.infection > 0 && <DetailRow label="Infection" value={earnings.infection} />}
-            {earnings.special > 0 && <DetailRow label="Special" value={earnings.special} />}
+            <DetailRow label="Basic Salary" value={basicSalary || 0} />
+            {typeof safeEarnings.costOfLiving === 'number' && <DetailRow label="Cost of Living" value={safeEarnings.costOfLiving} />}
+            {typeof safeEarnings.transportation === 'number' && <DetailRow label="Transportation" value={safeEarnings.transportation} />}
+            {typeof safeEarnings.housing === 'number' && <DetailRow label="Housing" value={safeEarnings.housing} />}
+            {typeof safeEarnings.natureOfWork === 'number' && <DetailRow label="Nature of Work" value={safeEarnings.natureOfWork} />}
+            {typeof safeEarnings.clothing === 'number' && <DetailRow label="Clothing" value={safeEarnings.clothing} />}
+            {typeof safeEarnings.books === 'number' && <DetailRow label="Books" value={safeEarnings.books} />}
+            {typeof safeEarnings.infection === 'number' && <DetailRow label="Infection" value={safeEarnings.infection} />}
+            {typeof safeEarnings.special === 'number' && <DetailRow label="Special" value={safeEarnings.special} />}
         </div>
-         <DetailRow label="Gross Salary" value={grossSalary} isTotal />
+         <DetailRow label="Gross Salary" value={grossSalary || 0} isTotal />
       </div>
 
       <Separator />
@@ -42,19 +47,19 @@ export function ViewSlipDetails({ slip }: ViewSlipDetailsProps) {
       <div>
         <h4 className="mb-2 font-semibold text-base">Deductions</h4>
         <div className="space-y-1 pl-2">
-            {deductions.socialSecurity > 0 && <DetailRow label="Social Security" value={deductions.socialSecurity} />}
-            {deductions.tax > 0 && <DetailRow label="Tax" value={deductions.tax} />}
-            {deductions.absences > 0 && <DetailRow label="Absence" value={deductions.absences} />}
-            {deductions.advances > 0 && <DetailRow label="Advances" value={deductions.advances} />}
+            {typeof safeDeductions.socialSecurity === 'number' && <DetailRow label="Social Security" value={safeDeductions.socialSecurity} />}
+            {typeof safeDeductions.tax === 'number' && <DetailRow label="Tax" value={safeDeductions.tax} />}
+            {typeof safeDeductions.absences === 'number' && <DetailRow label="Absence" value={safeDeductions.absences} />}
+            {typeof safeDeductions.advances === 'number' && <DetailRow label="Advances" value={safeDeductions.advances} />}
         </div>
-         <DetailRow label="Total Deductions" value={totalDeductions} isTotal />
+         <DetailRow label="Total Deductions" value={totalDeductions || 0} isTotal />
       </div>
       
       <Separator />
 
       <div className="flex justify-between text-lg font-bold pt-2">
         <span>Net Salary</span>
-        <span>{netSalary.toLocaleString()} SDG</span>
+        <span>{(netSalary || 0).toLocaleString()} SDG</span>
       </div>
     </div>
   );
