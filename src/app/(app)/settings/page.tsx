@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -12,12 +13,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useDoc, useFirestore, useMemoFirebase, updateDocumentNonBlocking, addDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useForm, Controller } from 'react-hook-form';
-import { setDocumentNonBlocking, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -38,7 +39,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Trash2 } from "lucide-react";
+import { Trash2, FilePenLine } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import * as z from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -60,6 +61,12 @@ const jobTitleSchema = z.object({
   description: z.string().optional(),
 });
 
+const salaryGradeSchema = z.object({
+  grade: z.coerce.number().min(1, "Grade must be at least 1."),
+  step: z.coerce.number().min(1, "Step must be at least 1."),
+  amount: z.coerce.number().positive("Amount must be a positive number."),
+});
+
 
 export default function SettingsPage() {
   const firestore = useFirestore();
@@ -67,7 +74,10 @@ export default function SettingsPage() {
 
   const [addDeptDialogOpen, setAddDeptDialogOpen] = React.useState(false);
   const [addJobTitleDialogOpen, setAddJobTitleDialogOpen] = React.useState(false);
-  const [itemToDelete, setItemToDelete] = React.useState<{id: string, name: string, type: 'department' | 'jobTitle'} | null>(null);
+  const [addSalaryGradeDialogOpen, setAddSalaryGradeDialogOpen] = React.useState(false);
+  const [editSalaryGradeDialogOpen, setEditSalaryGradeDialogOpen] = React.useState(false);
+  const [selectedSalaryGrade, setSelectedSalaryGrade] = React.useState<any | null>(null);
+  const [itemToDelete, setItemToDelete] = React.useState<{id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade'} | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
 
   // Data fetching
@@ -143,9 +153,50 @@ export default function SettingsPage() {
       .catch((err) => console.error(err));
   }
 
+  // Salary Grade Forms & Handlers
+  const salaryGradeForm = useForm<z.infer<typeof salaryGradeSchema>>({
+    resolver: zodResolver(salaryGradeSchema),
+    defaultValues: { grade: undefined, step: undefined, amount: undefined },
+  });
+  
+  const editSalaryGradeForm = useForm<z.infer<typeof salaryGradeSchema>>({
+    resolver: zodResolver(salaryGradeSchema),
+  });
+
+  React.useEffect(() => {
+    if (selectedSalaryGrade) {
+      editSalaryGradeForm.reset(selectedSalaryGrade);
+    }
+  }, [selectedSalaryGrade, editSalaryGradeForm]);
+
+  function onAddSalaryGrade(values: z.infer<typeof salaryGradeSchema>) {
+      const salaryGradesCollection = collection(firestore, 'salary_grades');
+      addDocumentNonBlocking(salaryGradesCollection, values)
+        .then(() => {
+          toast({ title: "Salary Grade Added" });
+          setAddSalaryGradeDialogOpen(false);
+          salaryGradeForm.reset();
+        })
+        .catch((err) => console.error(err));
+  }
+
+  function onEditSalaryGrade(values: z.infer<typeof salaryGradeSchema>) {
+      if (!selectedSalaryGrade) return;
+      const salaryGradeDocRef = doc(firestore, 'salary_grades', selectedSalaryGrade.id);
+      updateDocumentNonBlocking(salaryGradeDocRef, values);
+      toast({ title: 'Salary Grade Updated' });
+      setEditSalaryGradeDialogOpen(false);
+      setSelectedSalaryGrade(null);
+  }
+
+  const handleEditSalaryGradeRequest = (grade: any) => {
+      setSelectedSalaryGrade(grade);
+      setEditSalaryGradeDialogOpen(true);
+  };
+
 
   // Delete Logic
-  const handleDeleteRequest = (id: string, name: string, type: 'department' | 'jobTitle') => {
+  const handleDeleteRequest = (id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade') => {
     setItemToDelete({ id, name, type });
     setDeleteDialogOpen(true);
   };
@@ -154,12 +205,15 @@ export default function SettingsPage() {
     if (!itemToDelete || !firestore) return;
     
     const { id, name, type } = itemToDelete;
-    const docRef = doc(firestore, type === 'department' ? 'departments' : 'job_titles', id);
+    const collectionMap = { department: 'departments', jobTitle: 'job_titles', salaryGrade: 'salary_grades' };
+    const collectionName = collectionMap[type];
+
+    const docRef = doc(firestore, collectionName, id);
     
     deleteDocumentNonBlocking(docRef);
     toast({
         variant: "destructive",
-        title: `${type === 'department' ? 'Department' : 'Job Title'} Deleted`,
+        title: `${type.charAt(0).toUpperCase() + type.slice(1).replace('Grade', ' Grade')} Deleted`,
         description: `"${name}" has been permanently deleted.`,
     });
     setDeleteDialogOpen(false);
@@ -372,10 +426,38 @@ export default function SettingsPage() {
           <TabsContent value="salary">
             <Card>
               <CardHeader>
-                <CardTitle>Salary Structure</CardTitle>
-                <CardDescription>
-                  Define and manage salary grades and steps according to the Sudanese system.
-                </CardDescription>
+                <div className="flex w-full items-start justify-between">
+                    <div>
+                        <CardTitle>Salary Structure</CardTitle>
+                        <CardDescription>
+                        Define and manage salary grades and steps.
+                        </CardDescription>
+                    </div>
+                     <Dialog open={addSalaryGradeDialogOpen} onOpenChange={setAddSalaryGradeDialogOpen}>
+                        <DialogTrigger asChild>
+                            <Button size="sm">Add Grade/Step</Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Add New Salary Grade</DialogTitle>
+                            </DialogHeader>
+                            <Form {...salaryGradeForm}>
+                                <form onSubmit={salaryGradeForm.handleSubmit(onAddSalaryGrade)} className="space-y-4">
+                                <FormField control={salaryGradeForm.control} name="grade" render={({ field }) => (
+                                    <FormItem><FormLabel>Grade</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                                <FormField control={salaryGradeForm.control} name="step" render={({ field }) => (
+                                    <FormItem><FormLabel>Step</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                                <FormField control={salaryGradeForm.control} name="amount" render={({ field }) => (
+                                    <FormItem><FormLabel>Amount (SDG)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                                <Button type="submit">Add Salary Grade</Button>
+                                </form>
+                            </Form>
+                        </DialogContent>
+                    </Dialog>
+                </div>
               </CardHeader>
               <CardContent>
                 {salaryGradesLoading ? (
@@ -388,10 +470,18 @@ export default function SettingsPage() {
                       <AccordionItem value={`item-grade-${grade}`} key={grade}>
                         <AccordionTrigger>Grade {grade}</AccordionTrigger>
                         <AccordionContent>
-                          {steps.map(stepInfo => (
-                            <div key={stepInfo.id} className="flex justify-between py-1">
-                              <span>Step {stepInfo.step}</span>
-                              <span>SDG {stepInfo.amount.toLocaleString()}</span>
+                           {steps.map(stepInfo => (
+                            <div key={stepInfo.id} className="flex items-center justify-between py-1 pl-4 pr-2 hover:bg-muted/50 rounded-md">
+                                <span className="flex-1">Step {stepInfo.step}</span>
+                                <span className="flex-1">SDG {stepInfo.amount.toLocaleString()}</span>
+                                <div className="flex items-center">
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditSalaryGradeRequest(stepInfo)}>
+                                        <FilePenLine className="h-4 w-4" />
+                                    </Button>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteRequest(stepInfo.id, `Grade ${stepInfo.grade} Step ${stepInfo.step}`, 'salaryGrade')}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                </div>
                             </div>
                           ))}
                         </AccordionContent>
@@ -456,6 +546,30 @@ export default function SettingsPage() {
         </Tabs>
       </div>
 
+       <Dialog open={editSalaryGradeDialogOpen} onOpenChange={setEditSalaryGradeDialogOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Edit Salary Grade</DialogTitle>
+                </DialogHeader>
+                {selectedSalaryGrade && (
+                     <Form {...editSalaryGradeForm}>
+                        <form onSubmit={editSalaryGradeForm.handleSubmit(onEditSalaryGrade)} className="space-y-4">
+                        <FormField control={editSalaryGradeForm.control} name="grade" render={({ field }) => (
+                            <FormItem><FormLabel>Grade</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                        <FormField control={editSalaryGradeForm.control} name="step" render={({ field }) => (
+                            <FormItem><FormLabel>Step</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                        <FormField control={editSalaryGradeForm.control} name="amount" render={({ field }) => (
+                            <FormItem><FormLabel>Amount (SDG)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                        <Button type="submit">Save Changes</Button>
+                        </form>
+                    </Form>
+                )}
+            </DialogContent>
+        </Dialog>
+
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
@@ -475,3 +589,5 @@ export default function SettingsPage() {
     </>
   );
 }
+
+    
