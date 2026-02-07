@@ -343,7 +343,7 @@ export default function SettingsPage() {
               <CardContent>
                 {settingsLoading ? <Skeleton className="h-48 w-full" /> : (
                   <Form {...generalSettingsForm}>
-                    <form onSubmit={generalSettingsForm.handleSubmit(onSaveGeneralSettings)} className="space-y-6 max-w-lg">
+                    <form onSubmit={generalSettingsForm.handleSubmit(onSaveGeneralSettings)} className="space-y-6">
                        <FormField control={generalSettingsForm.control} name="universityName" render={({ field }) => (
                           <FormItem><FormLabel>University Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                        )}/>
