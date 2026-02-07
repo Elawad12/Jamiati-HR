@@ -48,12 +48,17 @@ import { format } from 'date-fns';
 import { Checkbox } from "@/components/ui/checkbox";
 
 
-type GeneralSettingsForm = {
-  universityName: string;
-  deductionRate: number;
-};
+const generalSettingsSchema = z.object({
+    universityName: z.string().min(1, "University name is required."),
+    costOfLivingRate: z.coerce.number().min(0, "Rate cannot be negative."),
+    transportationAllowance: z.coerce.number().min(0, "Allowance cannot be negative."),
+    housingAllowance: z.coerce.number().min(0, "Allowance cannot be negative."),
+    socialSecurityRate: z.coerce.number().min(0, "Rate cannot be negative.").max(100, "Rate cannot exceed 100."),
+    taxRate: z.coerce.number().min(0, "Rate cannot be negative.").max(100, "Rate cannot exceed 100."),
+});
 
-// Schemas for the new forms
+type GeneralSettingsForm = z.infer<typeof generalSettingsSchema>;
+
 const departmentSchema = z.object({
   name: z.string().min(1, "Department name is required."),
   description: z.string().optional(),
@@ -62,6 +67,13 @@ const departmentSchema = z.object({
 const jobTitleSchema = z.object({
   title: z.string().min(1, "Job title is required."),
   description: z.string().optional(),
+  allowances: z.object({
+      natureOfWork: z.coerce.number().optional(),
+      clothing: z.coerce.number().optional(),
+      books: z.coerce.number().optional(),
+      infection: z.coerce.number().optional(),
+      special: z.coerce.number().optional(),
+  }).optional(),
 });
 
 const salaryGradeSchema = z.object({
@@ -70,7 +82,6 @@ const salaryGradeSchema = z.object({
   amount: z.coerce.number().positive("Amount must be a positive number."),
 });
 
-// New schema and constants for Roles
 const roleSchema = z.object({
   name: z.string().min(1, "Role name is required."),
   permissions: z.array(z.string()).refine(value => value.length > 0, {
@@ -93,22 +104,26 @@ export default function SettingsPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const [addDeptDialogOpen, setAddDeptDialogOpen] = React.useState(false);
-  const [addJobTitleDialogOpen, setAddJobTitleDialogOpen] = React.useState(false);
-  const [addSalaryGradeDialogOpen, setAddSalaryGradeDialogOpen] = React.useState(false);
-  const [editSalaryGradeDialogOpen, setEditSalaryGradeDialogOpen] = React.useState(false);
-  const [selectedSalaryGrade, setSelectedSalaryGrade] = React.useState<any | null>(null);
+  const [dialogs, setDialogs] = React.useState({
+    addDept: false,
+    editDept: false,
+    addJobTitle: false,
+    editJobTitle: false,
+    addSalaryGrade: false,
+    editSalaryGrade: false,
+    addRole: false,
+    editRole: false,
+    deleteConfirmation: false,
+  });
+  
+  const [selectedItems, setSelectedItems] = React.useState({
+    department: null as any | null,
+    jobTitle: null as any | null,
+    salaryGrade: null as any | null,
+    role: null as any | null,
+    itemToDelete: null as {id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role'} | null
+  });
 
-  // New state for Roles
-  const [addRoleDialogOpen, setAddRoleDialogOpen] = React.useState(false);
-  const [editRoleDialogOpen, setEditRoleDialogOpen] = React.useState(false);
-  const [selectedRole, setSelectedRole] = React.useState<any | null>(null);
-
-  // Updated itemToDelete state type
-  const [itemToDelete, setItemToDelete] = React.useState<{id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role'} | null>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
-
-  // Data fetching
   const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
   const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
   
@@ -129,180 +144,92 @@ export default function SettingsPage() {
 
   const isLoading = salaryGradesLoading || rolesLoading || settingsLoading || departmentsLoading || jobTitlesLoading || backupLogsLoading;
 
-  // General Settings Form
   const generalSettingsForm = useForm<GeneralSettingsForm>({
-    resolver: zodResolver(z.object({ 
-        universityName: z.string().min(1, "University name is required."),
-        deductionRate: z.coerce.number().min(0, "Deduction rate cannot be negative.").max(100, "Deduction rate cannot exceed 100."),
-    })),
-    defaultValues: { universityName: '', deductionRate: 15 }
+    resolver: zodResolver(generalSettingsSchema),
+    defaultValues: {
+        universityName: '',
+        costOfLivingRate: 0,
+        transportationAllowance: 0,
+        housingAllowance: 0,
+        socialSecurityRate: 0,
+        taxRate: 0,
+    }
   });
   
   React.useEffect(() => {
-    if (settingsData) {
-      generalSettingsForm.reset(settingsData);
-    }
+    if (settingsData) generalSettingsForm.reset(settingsData);
   }, [settingsData, generalSettingsForm]);
 
   const onSaveGeneralSettings = (data: GeneralSettingsForm) => {
     if(!settingsDocRef) return;
     setDocumentNonBlocking(settingsDocRef, data, { merge: true });
-    toast({
-      title: "Settings Saved",
-      description: "Your general settings have been updated.",
-    });
+    toast({ title: "Settings Saved", description: "General settings have been updated." });
   };
 
-  // Department Form
-  const departmentForm = useForm<z.infer<typeof departmentSchema>>({
-    resolver: zodResolver(departmentSchema),
-    defaultValues: { name: "", description: "" },
-  });
+  // Generic Form Hook
+  const useGenericForm = (schema: any, defaultValues: any) => useForm({ resolver: zodResolver(schema), defaultValues });
 
-  function onAddDepartment(values: z.infer<typeof departmentSchema>) {
-    const departmentsCollection = collection(firestore, 'departments');
-    addDocumentNonBlocking(departmentsCollection, values)
-      .then(() => {
-        toast({ title: "Department Added", description: `"${values.name}" has been added.` });
-        setAddDeptDialogOpen(false);
-        departmentForm.reset();
-      })
-      .catch((err) => console.error(err));
-  }
+  const departmentForm = useGenericForm(departmentSchema, { name: "", description: "" });
+  const jobTitleForm = useGenericForm(jobTitleSchema, { title: "", description: "", allowances: {} });
+  const salaryGradeForm = useGenericForm(salaryGradeSchema, { grade: undefined, step: undefined, amount: undefined });
+  const roleForm = useGenericForm(roleSchema, { name: "", permissions: [] });
 
-  // Job Title Form
-  const jobTitleForm = useForm<z.infer<typeof jobTitleSchema>>({
-    resolver: zodResolver(jobTitleSchema),
-    defaultValues: { title: "", description: "" },
-  });
+  const editDepartmentForm = useGenericForm(departmentSchema, {});
+  const editJobTitleForm = useGenericForm(jobTitleSchema, {});
+  const editSalaryGradeForm = useGenericForm(salaryGradeSchema, {});
+  const editRoleForm = useGenericForm(roleSchema, {});
 
-  function onAddJobTitle(values: z.infer<typeof jobTitleSchema>) {
-    const jobTitlesCollection = collection(firestore, 'job_titles');
-    addDocumentNonBlocking(jobTitlesCollection, values)
-      .then(() => {
-        toast({ title: "Job Title Added", description: `"${values.title}" has been added.` });
-        setAddJobTitleDialogOpen(false);
-        jobTitleForm.reset();
-      })
-      .catch((err) => console.error(err));
-  }
-
-  // Salary Grade Forms & Handlers
-  const salaryGradeForm = useForm<z.infer<typeof salaryGradeSchema>>({
-    resolver: zodResolver(salaryGradeSchema),
-    defaultValues: { grade: undefined, step: undefined, amount: undefined },
-  });
+  const openDialog = (dialog: keyof typeof dialogs, state = true) => setDialogs(prev => ({...prev, [dialog]: state}));
+  const closeDialog = (dialog: keyof typeof dialogs) => setDialogs(prev => ({...prev, [dialog]: false}));
   
-  const editSalaryGradeForm = useForm<z.infer<typeof salaryGradeSchema>>({
-    resolver: zodResolver(salaryGradeSchema),
-  });
-
-  React.useEffect(() => {
-    if (selectedSalaryGrade) {
-      editSalaryGradeForm.reset(selectedSalaryGrade);
-    }
-  }, [selectedSalaryGrade, editSalaryGradeForm]);
-
-  function onAddSalaryGrade(values: z.infer<typeof salaryGradeSchema>) {
-      const salaryGradesCollection = collection(firestore, 'salary_grades');
-      addDocumentNonBlocking(salaryGradesCollection, values)
-        .then(() => {
-          toast({ title: "Salary Grade Added" });
-          setAddSalaryGradeDialogOpen(false);
-          salaryGradeForm.reset();
-        })
-        .catch((err) => console.error(err));
-  }
-
-  function onEditSalaryGrade(values: z.infer<typeof salaryGradeSchema>) {
-      if (!selectedSalaryGrade) return;
-      const salaryGradeDocRef = doc(firestore, 'salary_grades', selectedSalaryGrade.id);
-      updateDocumentNonBlocking(salaryGradeDocRef, values);
-      toast({ title: 'Salary Grade Updated' });
-      setEditSalaryGradeDialogOpen(false);
-      setSelectedSalaryGrade(null);
-  }
-
-  const handleEditSalaryGradeRequest = (grade: any) => {
-      setSelectedSalaryGrade(grade);
-      setEditSalaryGradeDialogOpen(true);
+  // Handlers
+  const handleEditRequest = (item: any, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role') => {
+    setSelectedItems(prev => ({ ...prev, [type]: item }));
+    const form = { department: editDepartmentForm, jobTitle: editJobTitleForm, salaryGrade: editSalaryGradeForm, role: editRoleForm }[type];
+    form.reset(item);
+    openDialog(`edit${type.charAt(0).toUpperCase() + type.slice(1)}` as any);
   };
-
-  // New Role Forms & Handlers
-  const roleForm = useForm<z.infer<typeof roleSchema>>({
-    resolver: zodResolver(roleSchema),
-    defaultValues: { name: "", permissions: [] },
-  });
-
-  const editRoleForm = useForm<z.infer<typeof roleSchema>>({
-    resolver: zodResolver(roleSchema),
-  });
   
-  React.useEffect(() => {
-    if (selectedRole) {
-      editRoleForm.reset(selectedRole);
-    }
-  }, [selectedRole, editRoleForm]);
-
-  function onAddRole(values: z.infer<typeof roleSchema>) {
-    const rolesCollection = collection(firestore, 'roles');
-    addDocumentNonBlocking(rolesCollection, values)
-      .then(() => {
-        toast({ title: "Role Added", description: `"${values.name}" has been added.` });
-        setAddRoleDialogOpen(false);
-        roleForm.reset();
-      })
-      .catch((err) => console.error(err));
-  }
-
-  function onEditRole(values: z.infer<typeof roleSchema>) {
-    if (!selectedRole) return;
-    const roleDocRef = doc(firestore, 'roles', selectedRole.id);
-    updateDocumentNonBlocking(roleDocRef, values);
-    toast({ title: 'Role Updated' });
-    setEditRoleDialogOpen(false);
-    setSelectedRole(null);
-  }
-
-  const handleEditRoleRequest = (role: any) => {
-    setSelectedRole(role);
-    setEditRoleDialogOpen(true);
-  };
-
-
-  // Delete Logic
   const handleDeleteRequest = (id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role') => {
-    setItemToDelete({ id, name, type });
-    setDeleteDialogOpen(true);
+    setSelectedItems(prev => ({...prev, itemToDelete: { id, name, type }}));
+    openDialog('deleteConfirmation');
   };
 
   const handleConfirmDelete = () => {
+    const { itemToDelete } = selectedItems;
     if (!itemToDelete || !firestore) return;
-    
-    const { id, name, type } = itemToDelete;
-    const collectionMap = { 
-        department: 'departments', 
-        jobTitle: 'job_titles', 
-        salaryGrade: 'salary_grades',
-        role: 'roles' 
-    };
-    const collectionName = collectionMap[type];
-
-    const docRef = doc(firestore, collectionName, id);
-    
-    const typeName = type.charAt(0).toUpperCase() + type.slice(1).replace('Grade', ' Grade').replace('Title', ' Title');
-
+    const collectionMap = { department: 'departments', jobTitle: 'job_titles', salaryGrade: 'salary_grades', role: 'roles' };
+    const docRef = doc(firestore, collectionMap[itemToDelete.type], itemToDelete.id);
     deleteDocumentNonBlocking(docRef);
-    toast({
-        variant: "destructive",
-        title: `${typeName} Deleted`,
-        description: `"${name}" has been permanently deleted.`,
-    });
-    setDeleteDialogOpen(false);
-    setItemToDelete(null);
+    toast({ variant: "destructive", title: `${itemToDelete.type} Deleted`, description: `"${itemToDelete.name}" has been deleted.` });
+    closeDialog('deleteConfirmation');
   };
 
-  const sortedGrades = React.useMemo(() => {
+  const handleAddOrUpdate = (action: 'add' | 'update', type: 'department' | 'jobTitle' | 'salaryGrade' | 'role') => (values: any) => {
+    const collectionMap = { department: 'departments', jobTitle: 'job_titles', salaryGrade: 'salary_grades', role: 'roles' };
+    const collectionName = collectionMap[type];
+    const form = { department: departmentForm, jobTitle: jobTitleForm, salaryGrade: salaryGradeForm, role: roleForm }[type];
+    
+    if (action === 'add') {
+      addDocumentNonBlocking(collection(firestore, collectionName), values);
+      toast({ title: `${type} Added` });
+      closeDialog(`add${type.charAt(0).toUpperCase() + type.slice(1)}` as any);
+      form.reset();
+    } else {
+      const selected = selectedItems[type];
+      if (!selected) return;
+      updateDocumentNonBlocking(doc(firestore, collectionName, selected.id), values);
+      toast({ title: `${type} Updated` });
+      closeDialog(`edit${type.charAt(0).toUpperCase() + type.slice(1)}` as any);
+    }
+  };
+
+  const handleBackupNow = () => {
+      addDocumentNonBlocking(collection(firestore, 'backup_logs'), { backupTime: new Date(), status: "Success", message: "Manual backup completed successfully." });
+      toast({ title: "Backup Initiated", description: "A manual backup has been successfully created." });
+  };
+  
+   const sortedGrades = React.useMemo(() => {
     if (!salaryGradesData) return [];
     const gradesMap = new Map<number, any[]>();
     salaryGradesData.forEach(grade => {
@@ -311,33 +238,64 @@ export default function SettingsPage() {
         }
         gradesMap.get(grade.grade)?.push(grade);
     });
-    gradesMap.forEach((steps) => {
-        steps.sort((a, b) => a.step - b.step);
-    });
-    return Array.from(gradesMap.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([grade, steps]) => ({ grade, steps }));
+    gradesMap.forEach((steps) => steps.sort((a, b) => a.step - b.step));
+    return Array.from(gradesMap.entries()).sort((a, b) => a[0] - b[0]).map(([grade, steps]) => ({ grade, steps }));
   }, [salaryGradesData]);
 
-  // Handler for manual backup
-  const handleBackupNow = () => {
-      const backupLogsCollection = collection(firestore, 'backup_logs');
-      const newLog = {
-          backupTime: new Date(),
-          status: "Success",
-          message: "Manual backup completed successfully."
-      };
-      addDocumentNonBlocking(backupLogsCollection, newLog)
-          .then(() => {
-              toast({
-                  title: "Backup Initiated",
-                  description: "A manual backup has been successfully created.",
-              });
-          })
-          .catch((err) => {
-              console.error("Backup failed: ", err);
-          });
-  };
+  // Form Components
+  const DepartmentForm = ({ form, onSubmit }: {form: any, onSubmit: any}) => (
+    <Form {...form}><form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Department Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
+      <FormField control={form.control} name="description" render={({ field }) => (<FormItem><FormLabel>Description (Optional)</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)}/>
+      <Button type="submit">Save</Button>
+    </form></Form>
+  );
+
+  const JobTitleForm = ({ form, onSubmit }: {form: any, onSubmit: any}) => (
+    <Form {...form}><form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Job Title</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
+      <FormField control={form.control} name="description" render={({ field }) => (<FormItem><FormLabel>Description (Optional)</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)}/>
+      <h4 className="text-sm font-medium">Allowances (in SDG)</h4>
+      <div className="grid grid-cols-2 gap-4">
+        <FormField control={form.control} name="allowances.natureOfWork" render={({ field }) => (<FormItem><FormLabel>Nature of Work</FormLabel><FormControl><Input type="number" {...field} defaultValue={0} /></FormControl></FormItem>)}/>
+        <FormField control={form.control} name="allowances.clothing" render={({ field }) => (<FormItem><FormLabel>Clothing</FormLabel><FormControl><Input type="number" {...field} defaultValue={0} /></FormControl></FormItem>)}/>
+        <FormField control={form.control} name="allowances.books" render={({ field }) => (<FormItem><FormLabel>Books</FormLabel><FormControl><Input type="number" {...field} defaultValue={0} /></FormControl></FormItem>)}/>
+        <FormField control={form.control} name="allowances.infection" render={({ field }) => (<FormItem><FormLabel>Infection</FormLabel><FormControl><Input type="number" {...field} defaultValue={0} /></FormControl></FormItem>)}/>
+        <FormField control={form.control} name="allowances.special" render={({ field }) => (<FormItem><FormLabel>Special</FormLabel><FormControl><Input type="number" {...field} defaultValue={0} /></FormControl></FormItem>)}/>
+      </div>
+      <Button type="submit">Save</Button>
+    </form></Form>
+  );
+  
+  const SalaryGradeForm = ({ form, onSubmit }: {form: any, onSubmit: any}) => (
+    <Form {...form}><form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormField control={form.control} name="grade" render={({ field }) => (<FormItem><FormLabel>Grade</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
+        <FormField control={form.control} name="step" render={({ field }) => (<FormItem><FormLabel>Step</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
+        <FormField control={form.control} name="amount" render={({ field }) => (<FormItem><FormLabel>Amount (SDG)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
+        <Button type="submit">Save</Button>
+    </form></Form>
+  );
+  
+  const RoleForm = ({ form, onSubmit }: { form: any, onSubmit: any }) => (
+    <Form {...form}><form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Role Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
+      <FormField control={form.control} name="permissions" render={() => (
+        <FormItem>
+          <div className="mb-4"><FormLabel>Permissions</FormLabel><FormDescription>Select the permissions for this role.</FormDescription></div>
+          <div className="space-y-2">{availablePermissions.map((p) => (
+            <FormField key={p.id} control={form.control} name="permissions" render={({ field }) => (
+              <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                <FormControl><Checkbox checked={field.value?.includes(p.id)} onCheckedChange={(checked) => checked ? field.onChange([...(field.value || []), p.id]) : field.onChange(field.value?.filter(v => v !== p.id))}/></FormControl>
+                <FormLabel className="font-normal text-sm">{p.label}</FormLabel>
+              </FormItem>
+            )}/>
+          ))}</div><FormMessage />
+        </FormItem>
+      )}/>
+      <Button type="submit">Save</Button>
+    </form></Form>
+  );
+
 
   return (
     <>
@@ -354,46 +312,21 @@ export default function SettingsPage() {
           
           <TabsContent value="general">
             <Card>
-              <CardHeader>
-                <CardTitle>General Settings</CardTitle>
-                <CardDescription>General application settings.</CardDescription>
-              </CardHeader>
+              <CardHeader><CardTitle>General Settings</CardTitle><CardDescription>Manage global application settings for payroll and branding.</CardDescription></CardHeader>
               <CardContent>
-                {settingsLoading ? (
-                  <div className="space-y-4">
-                    <Skeleton className="h-6 w-32" />
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-32" />
-                  </div>
-                ) : (
+                {settingsLoading ? <Skeleton className="h-48 w-full" /> : (
                   <Form {...generalSettingsForm}>
-                    <form onSubmit={generalSettingsForm.handleSubmit(onSaveGeneralSettings)} className="space-y-4 max-w-md">
-                      <FormField
-                        control={generalSettingsForm.control}
-                        name="universityName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>University Name</FormLabel>
-                            <FormControl>
-                              <Input id="university-name" {...field} />
-                            </FormControl>
-                             <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={generalSettingsForm.control}
-                        name="deductionRate"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Default Deduction Rate (%)</FormLabel>
-                            <FormControl>
-                              <Input id="deduction-rate" type="number" placeholder="e.g. 15" {...field} />
-                            </FormControl>
-                             <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                    <form onSubmit={generalSettingsForm.handleSubmit(onSaveGeneralSettings)} className="space-y-6 max-w-lg">
+                       <FormField control={generalSettingsForm.control} name="universityName" render={({ field }) => (
+                          <FormItem><FormLabel>University Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                       )}/>
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                           <FormField control={generalSettingsForm.control} name="costOfLivingRate" render={({ field }) => (<FormItem><FormLabel>Cost of Living Rate (%)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                           <FormField control={generalSettingsForm.control} name="transportationAllowance" render={({ field }) => (<FormItem><FormLabel>Transportation Allowance (SDG)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                           <FormField control={generalSettingsForm.control} name="housingAllowance" render={({ field }) => (<FormItem><FormLabel>Housing Allowance (SDG)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                           <FormField control={generalSettingsForm.control} name="socialSecurityRate" render={({ field }) => (<FormItem><FormLabel>Social Security Rate (%)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                           <FormField control={generalSettingsForm.control} name="taxRate" render={({ field }) => (<FormItem><FormLabel>Tax Rate (%)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                       </div>
                       <Button type="submit">Save Changes</Button>
                     </form>
                   </Form>
@@ -404,135 +337,33 @@ export default function SettingsPage() {
 
           <TabsContent value="organization">
             <div className="grid gap-6 md:grid-cols-2">
-              {/* Departments Card */}
               <Card>
-                <CardHeader>
-                  <CardTitle>Manage Departments</CardTitle>
-                  <CardDescription>Add or remove departments.</CardDescription>
-                </CardHeader>
+                <CardHeader className="flex flex-row items-start justify-between"><div className="space-y-1.5"><CardTitle>Manage Departments</CardTitle><CardDescription>Add, edit, or remove departments.</CardDescription></div><Button size="sm" onClick={() => openDialog('addDept')}>Add</Button></CardHeader>
                 <CardContent>
                   <div className="space-y-2">
-                    {departmentsLoading ? (
-                      [...Array(3)].map((_,i) => <Skeleton key={i} className="h-10 w-full" />)
-                    ) : departmentsData?.length ? (
-                      departmentsData.map(dept => (
+                    {departmentsLoading ? [...Array(3)].map((_,i) => <Skeleton key={i} className="h-12 w-full" />) :
+                     departmentsData?.length ? departmentsData.map(dept => (
                         <div key={dept.id} className="flex items-center justify-between rounded-md border p-2">
-                          <div>
-                            <p className="font-medium">{dept.name}</p>
-                            {dept.description && <p className="text-sm text-muted-foreground">{dept.description}</p>}
-                          </div>
-                          <Button variant="ghost" size="icon" onClick={() => handleDeleteRequest(dept.id, dept.name, 'department')}>
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
+                          <div><p className="font-medium">{dept.name}</p>{dept.description && <p className="text-sm text-muted-foreground">{dept.description}</p>}</div>
+                          <div className="flex"><Button variant="ghost" size="icon" onClick={() => handleEditRequest(dept, 'department')}><FilePenLine className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => handleDeleteRequest(dept.id, dept.name, 'department')}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>
                         </div>
-                      ))
-                    ) : (
-                      <p className="text-sm text-muted-foreground text-center py-4">No departments found.</p>
-                    )}
+                     )) : <p className="text-sm text-muted-foreground text-center py-4">No departments found.</p>}
                   </div>
-                  <Dialog open={addDeptDialogOpen} onOpenChange={setAddDeptDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button className="mt-4 w-full">Add Department</Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Add New Department</DialogTitle>
-                      </DialogHeader>
-                       <Form {...departmentForm}>
-                        <form onSubmit={departmentForm.handleSubmit(onAddDepartment)} className="space-y-4">
-                           <FormField
-                              control={departmentForm.control}
-                              name="name"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Department Name</FormLabel>
-                                  <FormControl><Input {...field} /></FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                             <FormField
-                              control={departmentForm.control}
-                              name="description"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Description (Optional)</FormLabel>
-                                  <FormControl><Textarea {...field} /></FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          <Button type="submit">Add Department</Button>
-                        </form>
-                      </Form>
-                    </DialogContent>
-                  </Dialog>
                 </CardContent>
               </Card>
 
-              {/* Job Titles Card */}
               <Card>
-                 <CardHeader>
-                  <CardTitle>Manage Job Titles</CardTitle>
-                  <CardDescription>Add or remove job titles.</CardDescription>
-                </CardHeader>
+                 <CardHeader className="flex flex-row items-start justify-between"><div className="space-y-1.5"><CardTitle>Manage Job Titles</CardTitle><CardDescription>Add, edit, or remove job titles.</CardDescription></div><Button size="sm" onClick={() => openDialog('addJobTitle')}>Add</Button></CardHeader>
                 <CardContent>
                    <div className="space-y-2">
-                    {jobTitlesLoading ? (
-                      [...Array(3)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
-                    ) : jobTitlesData?.length ? (
-                      jobTitlesData.map(job => (
+                    {jobTitlesLoading ? [...Array(3)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />) :
+                     jobTitlesData?.length ? jobTitlesData.map(job => (
                         <div key={job.id} className="flex items-center justify-between rounded-md border p-2">
-                           <div>
-                            <p className="font-medium">{job.title}</p>
-                            {job.description && <p className="text-sm text-muted-foreground">{job.description}</p>}
-                          </div>
-                          <Button variant="ghost" size="icon" onClick={() => handleDeleteRequest(job.id, job.title, 'jobTitle')}>
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
+                           <div><p className="font-medium">{job.title}</p>{job.description && <p className="text-sm text-muted-foreground">{job.description}</p>}</div>
+                           <div className="flex"><Button variant="ghost" size="icon" onClick={() => handleEditRequest(job, 'jobTitle')}><FilePenLine className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => handleDeleteRequest(job.id, job.title, 'jobTitle')}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>
                         </div>
-                      ))
-                    ) : (
-                      <p className="text-sm text-muted-foreground text-center py-4">No job titles found.</p>
-                    )}
+                     )) : <p className="text-sm text-muted-foreground text-center py-4">No job titles found.</p>}
                   </div>
-                  <Dialog open={addJobTitleDialogOpen} onOpenChange={setAddJobTitleDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button className="mt-4 w-full">Add Job Title</Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Add New Job Title</DialogTitle>
-                      </DialogHeader>
-                      <Form {...jobTitleForm}>
-                        <form onSubmit={jobTitleForm.handleSubmit(onAddJobTitle)} className="space-y-4">
-                           <FormField
-                              control={jobTitleForm.control}
-                              name="title"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Job Title</FormLabel>
-                                  <FormControl><Input {...field} /></FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={jobTitleForm.control}
-                              name="description"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Description (Optional)</FormLabel>
-                                  <FormControl><Textarea {...field} /></FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          <Button type="submit">Add Job Title</Button>
-                        </form>
-                      </Form>
-                    </DialogContent>
-                  </Dialog>
                 </CardContent>
               </Card>
             </div>
@@ -540,231 +371,46 @@ export default function SettingsPage() {
 
           <TabsContent value="salary">
             <Card>
-              <CardHeader>
-                <div className="flex w-full items-start justify-between">
-                    <div>
-                        <CardTitle>Salary Structure</CardTitle>
-                        <CardDescription>
-                        Define and manage salary grades and steps.
-                        </CardDescription>
-                    </div>
-                     <Dialog open={addSalaryGradeDialogOpen} onOpenChange={setAddSalaryGradeDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button size="sm">Add Grade/Step</Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Add New Salary Grade</DialogTitle>
-                            </DialogHeader>
-                            <Form {...salaryGradeForm}>
-                                <form onSubmit={salaryGradeForm.handleSubmit(onAddSalaryGrade)} className="space-y-4">
-                                <FormField control={salaryGradeForm.control} name="grade" render={({ field }) => (
-                                    <FormItem><FormLabel>Grade</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                                )}/>
-                                <FormField control={salaryGradeForm.control} name="step" render={({ field }) => (
-                                    <FormItem><FormLabel>Step</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                                )}/>
-                                <FormField control={salaryGradeForm.control} name="amount" render={({ field }) => (
-                                    <FormItem><FormLabel>Amount (SDG)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                                )}/>
-                                <Button type="submit">Add Salary Grade</Button>
-                                </form>
-                            </Form>
-                        </DialogContent>
-                    </Dialog>
-                </div>
-              </CardHeader>
+              <CardHeader className="flex flex-row items-start justify-between"><div className="space-y-1.5"><CardTitle>Salary Structure</CardTitle><CardDescription>Define and manage salary grades and steps.</CardDescription></div><Button size="sm" onClick={() => openDialog('addSalaryGrade')}>Add Grade/Step</Button></CardHeader>
               <CardContent>
-                {salaryGradesLoading ? (
-                  <div className="space-y-2">
-                      {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
-                  </div>
-                ) : (
-                  <Accordion type="single" collapsible className="w-full">
-                    {sortedGrades.map(({ grade, steps }) => (
-                      <AccordionItem value={`item-grade-${grade}`} key={grade}>
-                        <AccordionTrigger>Grade {grade}</AccordionTrigger>
-                        <AccordionContent>
-                           {steps.map(stepInfo => (
+                {salaryGradesLoading ? <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div> :
+                  <Accordion type="single" collapsible className="w-full">{sortedGrades.map(({ grade, steps }) => (
+                      <AccordionItem value={`item-grade-${grade}`} key={grade}><AccordionTrigger>Grade {grade}</AccordionTrigger><AccordionContent>{steps.map(stepInfo => (
                             <div key={stepInfo.id} className="flex items-center justify-between py-1 pl-4 pr-2 hover:bg-muted/50 rounded-md">
-                                <span className="flex-1">Step {stepInfo.step}</span>
-                                <span className="flex-1">SDG {stepInfo.amount.toLocaleString()}</span>
-                                <div className="flex items-center">
-                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditSalaryGradeRequest(stepInfo)}>
-                                        <FilePenLine className="h-4 w-4" />
-                                    </Button>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteRequest(stepInfo.id, `Grade ${stepInfo.grade} Step ${stepInfo.step}`, 'salaryGrade')}>
-                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                    </Button>
-                                </div>
-                            </div>
-                          ))}
-                        </AccordionContent>
-                      </AccordionItem>
-                    ))}
-                  </Accordion>
-                )}
+                                <span className="flex-1">Step {stepInfo.step}</span><span className="flex-1">SDG {stepInfo.amount.toLocaleString()}</span>
+                                <div className="flex"><Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditRequest(stepInfo, 'salaryGrade')}><FilePenLine className="h-4 w-4" /></Button><Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteRequest(stepInfo.id, `Grade ${stepInfo.grade} Step ${stepInfo.step}`, 'salaryGrade')}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>
+                            </div>))}
+                      </AccordionContent></AccordionItem>
+                  ))}</Accordion>}
               </CardContent>
             </Card>
           </TabsContent>
           
           <TabsContent value="roles">
             <Card>
-              <CardHeader>
-                <div className="flex w-full items-start justify-between">
-                    <div>
-                        <CardTitle>Roles & Permissions</CardTitle>
-                        <CardDescription>Manage user roles and their access levels.</CardDescription>
-                    </div>
-                     <Dialog open={addRoleDialogOpen} onOpenChange={setAddRoleDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button size="sm">Add Role</Button>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>Add New Role</DialogTitle>
-                            </DialogHeader>
-                            <Form {...roleForm}>
-                                <form onSubmit={roleForm.handleSubmit(onAddRole)} className="space-y-6">
-                                <FormField control={roleForm.control} name="name" render={({ field }) => (
-                                    <FormItem><FormLabel>Role Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )}/>
-                                <FormField
-                                  control={roleForm.control}
-                                  name="permissions"
-                                  render={() => (
-                                    <FormItem>
-                                      <div className="mb-4">
-                                        <FormLabel>Permissions</FormLabel>
-                                        <FormDescription>
-                                          Select the permissions for this role.
-                                        </FormDescription>
-                                      </div>
-                                      <div className="space-y-2">
-                                      {availablePermissions.map((permission) => (
-                                        <FormField
-                                          key={permission.id}
-                                          control={roleForm.control}
-                                          name="permissions"
-                                          render={({ field }) => {
-                                            return (
-                                              <FormItem key={permission.id} className="flex flex-row items-start space-x-3 space-y-0">
-                                                <FormControl>
-                                                  <Checkbox
-                                                    checked={field.value?.includes(permission.id)}
-                                                    onCheckedChange={(checked) => {
-                                                      return checked
-                                                        ? field.onChange([...(field.value || []), permission.id])
-                                                        : field.onChange(field.value?.filter((value) => value !== permission.id))
-                                                    }}
-                                                  />
-                                                </FormControl>
-                                                <FormLabel className="font-normal text-sm">{permission.label}</FormLabel>
-                                              </FormItem>
-                                            )
-                                          }}
-                                        />
-                                      ))}
-                                      </div>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                                <Button type="submit">Add Role</Button>
-                                </form>
-                            </Form>
-                        </DialogContent>
-                    </Dialog>
-                </div>
-              </CardHeader>
+              <CardHeader className="flex flex-row items-start justify-between"><div className="space-y-1.5"><CardTitle>Roles & Permissions</CardTitle><CardDescription>Manage user roles and their access levels.</CardDescription></div><Button size="sm" onClick={() => openDialog('addRole')}>Add Role</Button></CardHeader>
               <CardContent className="space-y-4">
-                {rolesLoading ? (
-                  <div className="space-y-4">
-                    {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
-                  </div>
-                ) : (
+                {rolesLoading ? [...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />) :
                   rolesData?.map(role => (
                     <div key={role.id} className="rounded-lg border p-4">
-                        <div className="flex items-start justify-between">
-                            <h3 className="font-semibold text-lg">{role.name}</h3>
-                            <div className="flex items-center -mt-2 -mr-2">
-                                <Button variant="ghost" size="icon" onClick={() => handleEditRoleRequest(role)}>
-                                    <FilePenLine className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon" onClick={() => handleDeleteRequest(role.id, role.name, 'role')}>
-                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                            </div>
-                        </div>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {role.permissions.map((permission: string) => (
-                          <Badge key={permission} variant="secondary">{availablePermissions.find(p => p.id === permission)?.label || permission}</Badge>
-                        ))}
-                      </div>
-                    </div>
-                  ))
-                )}
+                        <div className="flex items-start justify-between"><h3 className="font-semibold text-lg">{role.name}</h3><div className="flex items-center -mt-2 -mr-2"><Button variant="ghost" size="icon" onClick={() => handleEditRequest(role, 'role')}><FilePenLine className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => handleDeleteRequest(role.id, role.name, 'role')}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></div>
+                      <div className="mt-2 flex flex-wrap gap-2">{role.permissions.map((p: string) => (<Badge key={p} variant="secondary">{availablePermissions.find(ap => ap.id === p)?.label || p}</Badge>))}</div>
+                    </div>))}
               </CardContent>
             </Card>
           </TabsContent>
 
           <TabsContent value="backup">
             <Card>
-              <CardHeader>
-                <CardTitle>Automated Backup</CardTitle>
-                <CardDescription>View backup history and initiate manual backups.</CardDescription>
-              </CardHeader>
+              <CardHeader><CardTitle>Automated Backup</CardTitle><CardDescription>View backup history and initiate manual backups.</CardDescription></CardHeader>
               <CardContent className="space-y-6">
-                <div>
-                  <h3 className="font-medium">Manual Backup</h3>
-                  <p className="text-sm text-muted-foreground">Create a backup of the database immediately.</p>
-                  <Button className="mt-2" onClick={handleBackupNow}>Backup Now</Button>
-                </div>
-                <div>
-                  <h3 className="font-medium">Backup History</h3>
-                  <Card className="mt-2">
-                      <CardContent className="p-0">
-                          <Table>
-                              <TableHeader>
-                                  <TableRow>
-                                      <TableHead>Backup Time</TableHead>
-                                      <TableHead>Status</TableHead>
-                                      <TableHead>Message</TableHead>
-                                  </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                                  {backupLogsLoading ? (
-                                      [...Array(3)].map((_, i) => (
-                                      <TableRow key={i}>
-                                          <TableCell><Skeleton className="h-4 w-40" /></TableCell>
-                                          <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
-                                          <TableCell><Skeleton className="h-4 w-64" /></TableCell>
-                                      </TableRow>
-                                      ))
-                                  ) : backupLogsData && backupLogsData.length > 0 ? (
-                                      [...backupLogsData]
-                                      .sort((a, b) => (b.backupTime?.toDate()?.getTime() || 0) - (a.backupTime?.toDate()?.getTime() || 0))
-                                      .map(log => (
-                                          <TableRow key={log.id}>
-                                              <TableCell>{log.backupTime?.toDate ? format(log.backupTime.toDate(), "yyyy-MM-dd 'at' hh:mm a") : 'Invalid Date'}</TableCell>
-                                              <TableCell>
-                                                  <Badge variant={log.status === "Success" ? "secondary" : "destructive"}>
-                                                      {log.status}
-                                                  </Badge>
-                                              </TableCell>
-                                              <TableCell>{log.message}</TableCell>
-                                          </TableRow>
-                                      ))
-                                  ) : (
-                                      <TableRow>
-                                          <TableCell colSpan={3} className="text-center h-24">No backup logs found.</TableCell>
-                                      </TableRow>
-                                  )}
-                              </TableBody>
-                          </Table>
-                      </CardContent>
-                  </Card>
-                </div>
+                <div><h3 className="font-medium">Manual Backup</h3><p className="text-sm text-muted-foreground">Create a backup of the database immediately.</p><Button className="mt-2" onClick={handleBackupNow}>Backup Now</Button></div>
+                <div><h3 className="font-medium">Backup History</h3><Card className="mt-2"><CardContent className="p-0"><Table><TableHeader><TableRow><TableHead>Backup Time</TableHead><TableHead>Status</TableHead><TableHead>Message</TableHead></TableRow></TableHeader><TableBody>
+                  {backupLogsLoading ? [...Array(3)].map((_, i) => (<TableRow key={i}><TableCell><Skeleton className="h-4 w-40" /></TableCell><TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell><TableCell><Skeleton className="h-4 w-64" /></TableCell></TableRow>)) :
+                   backupLogsData && backupLogsData.length > 0 ? [...backupLogsData].sort((a, b) => (b.backupTime?.toDate()?.getTime() || 0) - (a.backupTime?.toDate()?.getTime() || 0)).map(log => (
+                    <TableRow key={log.id}><TableCell>{log.backupTime?.toDate ? format(log.backupTime.toDate(), "yyyy-MM-dd 'at' hh:mm a") : 'Invalid Date'}</TableCell><TableCell><Badge variant={log.status === "Success" ? "secondary" : "destructive"}>{log.status}</Badge></TableCell><TableCell>{log.message}</TableCell></TableRow>
+                   )) : <TableRow><TableCell colSpan={3} className="text-center h-24">No backup logs found.</TableCell></TableRow>}
+                </TableBody></Table></CardContent></Card></div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -772,103 +418,20 @@ export default function SettingsPage() {
         </Tabs>
       </div>
 
-       <Dialog open={editSalaryGradeDialogOpen} onOpenChange={setEditSalaryGradeDialogOpen}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Edit Salary Grade</DialogTitle>
-                </DialogHeader>
-                {selectedSalaryGrade && (
-                     <Form {...editSalaryGradeForm}>
-                        <form onSubmit={editSalaryGradeForm.handleSubmit(onEditSalaryGrade)} className="space-y-4">
-                        <FormField control={editSalaryGradeForm.control} name="grade" render={({ field }) => (
-                            <FormItem><FormLabel>Grade</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                        <FormField control={editSalaryGradeForm.control} name="step" render={({ field }) => (
-                            <FormItem><FormLabel>Step</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                        <FormField control={editSalaryGradeForm.control} name="amount" render={({ field }) => (
-                            <FormItem><FormLabel>Amount (SDG)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                        <Button type="submit">Save Changes</Button>
-                        </form>
-                    </Form>
-                )}
-            </DialogContent>
-        </Dialog>
+      {/* Dialogs */}
+      <Dialog open={dialogs.addDept} onOpenChange={(isOpen) => !isOpen && closeDialog('addDept')}><DialogContent><DialogHeader><DialogTitle>Add Department</DialogTitle></DialogHeader><DepartmentForm form={departmentForm} onSubmit={handleAddOrUpdate('add', 'department')} /></DialogContent></Dialog>
+      <Dialog open={dialogs.editDept} onOpenChange={(isOpen) => !isOpen && closeDialog('editDept')}><DialogContent><DialogHeader><DialogTitle>Edit Department</DialogTitle></DialogHeader><DepartmentForm form={editDepartmentForm} onSubmit={handleAddOrUpdate('update', 'department')} /></DialogContent></Dialog>
+      <Dialog open={dialogs.addJobTitle} onOpenChange={(isOpen) => !isOpen && closeDialog('addJobTitle')}><DialogContent><DialogHeader><DialogTitle>Add Job Title</DialogTitle></DialogHeader><JobTitleForm form={jobTitleForm} onSubmit={handleAddOrUpdate('add', 'jobTitle')} /></DialogContent></Dialog>
+      <Dialog open={dialogs.editJobTitle} onOpenChange={(isOpen) => !isOpen && closeDialog('editJobTitle')}><DialogContent><DialogHeader><DialogTitle>Edit Job Title</DialogTitle></DialogHeader><JobTitleForm form={editJobTitleForm} onSubmit={handleAddOrUpdate('update', 'jobTitle')} /></DialogContent></Dialog>
+      <Dialog open={dialogs.addSalaryGrade} onOpenChange={(isOpen) => !isOpen && closeDialog('addSalaryGrade')}><DialogContent><DialogHeader><DialogTitle>Add Salary Grade</DialogTitle></DialogHeader><SalaryGradeForm form={salaryGradeForm} onSubmit={handleAddOrUpdate('add', 'salaryGrade')} /></DialogContent></Dialog>
+      <Dialog open={dialogs.editSalaryGrade} onOpenChange={(isOpen) => !isOpen && closeDialog('editSalaryGrade')}><DialogContent><DialogHeader><DialogTitle>Edit Salary Grade</DialogTitle></DialogHeader><SalaryGradeForm form={editSalaryGradeForm} onSubmit={handleAddOrUpdate('update', 'salaryGrade')} /></DialogContent></Dialog>
+      <Dialog open={dialogs.addRole} onOpenChange={(isOpen) => !isOpen && closeDialog('addRole')}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Add New Role</DialogTitle></DialogHeader><RoleForm form={roleForm} onSubmit={handleAddOrUpdate('add', 'role')} /></DialogContent></Dialog>
+      <Dialog open={dialogs.editRole} onOpenChange={(isOpen) => !isOpen && closeDialog('editRole')}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Edit Role</DialogTitle></DialogHeader><RoleForm form={editRoleForm} onSubmit={handleAddOrUpdate('update', 'role')} /></DialogContent></Dialog>
 
-        <Dialog open={editRoleDialogOpen} onOpenChange={setEditRoleDialogOpen}>
-             <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>Edit Role</DialogTitle>
-                </DialogHeader>
-                {selectedRole && (
-                     <Form {...editRoleForm}>
-                        <form onSubmit={editRoleForm.handleSubmit(onEditRole)} className="space-y-6">
-                        <FormField control={editRoleForm.control} name="name" render={({ field }) => (
-                            <FormItem><FormLabel>Role Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                        <FormField
-                            control={editRoleForm.control}
-                            name="permissions"
-                            render={() => (
-                            <FormItem>
-                                <div className="mb-4">
-                                <FormLabel>Permissions</FormLabel>
-                                <FormDescription>
-                                    Select the permissions for this role.
-                                </FormDescription>
-                                </div>
-                                <div className="space-y-2">
-                                {availablePermissions.map((permission) => (
-                                <FormField
-                                    key={permission.id}
-                                    control={editRoleForm.control}
-                                    name="permissions"
-                                    render={({ field }) => {
-                                    return (
-                                        <FormItem key={permission.id} className="flex flex-row items-start space-x-3 space-y-0">
-                                        <FormControl>
-                                            <Checkbox
-                                            checked={field.value?.includes(permission.id)}
-                                            onCheckedChange={(checked) => {
-                                                return checked
-                                                ? field.onChange([...(field.value || []), permission.id])
-                                                : field.onChange(field.value?.filter((value) => value !== permission.id))
-                                            }}
-                                            />
-                                        </FormControl>
-                                        <FormLabel className="font-normal text-sm">{permission.label}</FormLabel>
-                                        </FormItem>
-                                    )
-                                    }}
-                                />
-                                ))}
-                                </div>
-                                <FormMessage />
-                            </FormItem>
-                            )}
-                        />
-                        <Button type="submit">Save Changes</Button>
-                        </form>
-                    </Form>
-                )}
-            </DialogContent>
-        </Dialog>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+      <AlertDialog open={dialogs.deleteConfirmation} onOpenChange={(isOpen) => !isOpen && closeDialog('deleteConfirmation')}>
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the record for{" "}
-              <span className="font-semibold">{itemToDelete?.name}</span>.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setItemToDelete(null)}>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={handleConfirmDelete}>Delete</AlertDialogAction>
-          </AlertDialogFooter>
+          <AlertDialogHeader><AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle><AlertDialogDescription>This action cannot be undone. This will permanently delete the record for <span className="font-semibold">{selectedItems.itemToDelete?.name}</span>.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel onClick={() => closeDialog('deleteConfirmation')}>Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={handleConfirmDelete}>Delete</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </>

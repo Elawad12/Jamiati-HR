@@ -5,7 +5,7 @@
  *
  * Core Philosophy:
  * - User data is private: A user can only access their own document in the `/users` collection.
- * - Administrative data is protected: Collections like `/employees`, `/payrolls`, and `/backup_logs`
+ * - Administrative data is protected: Collections like `/employees`, `/payroll_runs`, and `/backup_logs`
  *   can only be modified by users with administrative privileges.
  * - General information is readable: Non-sensitive data like department lists and job titles
  *   are readable by any authenticated user to populate UI elements, but are still protected from public writes.
@@ -22,7 +22,7 @@
  *   assigned this claim through a backend process (e.g., a Cloud Function).
  * - User Listing Disabled: The ability to list all documents in the `/users` collection is
  *   explicitly disabled to protect user privacy and prevent data scraping.
- * - Sensitive Data Lockdown: Collections containing sensitive information, such as `/payrolls`
+ * - Sensitive Data Lockdown: Collections containing sensitive information, such as `/payroll_runs`
  *   and `/backup_logs`, are locked down to be accessible only by administrators for all operations.
  * - Default Secure Posture: All access is denied by default. Rules only grant permissions explicitly.
  *
@@ -34,7 +34,7 @@
  *
  * Structural Segregation:
  * The design uses separate top-level collections for different types of data (e.g., `users`, `employees`,
- * `payrolls`). This structural separation allows for clear, distinct security rules for each
+ * `payroll_runs`). This structural separation allows for clear, distinct security rules for each
  * data type, preventing sensitive data from being accidentally exposed through broad list queries.
  */
 rules_version = '2';
@@ -100,9 +100,6 @@ service cloud.firestore {
     /**
      * @description Stores employee data. Readable by any signed-in user, but only writable by administrators.
      * @path /employees/{employeeId}
-     * @allow (get) A signed-in user reads an employee's profile.
-     * @deny (create) A non-admin user tries to create a new employee record.
-     * @principle Separates read access for internal users from write access for administrators.
      */
     match /employees/{employeeId} {
       allow get, list: if isSignedIn();
@@ -112,9 +109,6 @@ service cloud.firestore {
     /**
      * @description Stores department information. Readable by any signed-in user, but only writable by administrators.
      * @path /departments/{departmentId}
-     * @allow (list) A signed-in user lists all departments to populate a dropdown.
-     * @deny (update) A regular user tries to rename a department.
-     * @principle Allows general data to be read by authenticated app users while protecting it from unauthorized modification.
      */
     match /departments/{departmentId} {
       allow get, list: if isSignedIn();
@@ -124,9 +118,6 @@ service cloud.firestore {
     /**
      * @description Stores job title information. Readable by any signed-in user, but only writable by administrators.
      * @path /job_titles/{jobTitleId}
-     * @allow (get) A signed-in user reads a job description.
-     * @deny (create) A regular user tries to add a new job title.
-     * @principle Allows general data to be read by authenticated app users while protecting it from unauthorized modification.
      */
     match /job_titles/{jobTitleId} {
       allow get, list: if isSignedIn();
@@ -136,9 +127,6 @@ service cloud.firestore {
     /**
      * @description Stores salary grade information. Readable by any signed-in user, but only writable by administrators.
      * @path /salary_grades/{salaryGradeId}
-     * @allow (list) A signed-in user lists available salary grades.
-     * @deny (delete) A regular user tries to delete a salary grade.
-     * @principle Allows general data to be read by authenticated app users while protecting it from unauthorized modification.
      */
     match /salary_grades/{salaryGradeId} {
       allow get, list: if isSignedIn();
@@ -146,23 +134,36 @@ service cloud.firestore {
     }
 
     /**
-     * @description Stores sensitive payroll data. All access is restricted to administrators.
-     * @path /payrolls/{payrollId}
-     * @allow (get) An admin user retrieves a payroll record for auditing.
-     * @deny (get) A regular signed-in user tries to read any payroll record.
-     * @principle Enforces strict confidentiality for highly sensitive financial data.
+     * @description Stores sensitive payroll run summaries. All access is restricted to administrators.
+     * @path /payroll_runs/{runId}
      */
-    match /payrolls/{payrollId} {
+    match /payroll_runs/{runId} {
       allow get, list, create, update, delete: if isAdmin();
     }
+    
+    /**
+     * @description Stores detailed payroll slips. Writable by admins. Readable by admins.
+     * @path /payroll_slips/{slipId}
+     */
+    match /payroll_slips/{slipId} {
+        allow get, list, create, update, delete: if isAdmin();
+        // More granular read rule for employees to read their own slips can be added later.
+        // allow get: if isAdmin() || (isSignedIn() && resource.data.employeeId == request.auth.uid)
+    }
+
+    /**
+     * @description Stores employee salary advances. Writable by admins. Readable by admins.
+     * @path /advances/{advanceId}
+     */
+    match /advances/{advanceId} {
+      allow get, list, create, update, delete: if isAdmin();
+      // More granular rules can be added for employees to view their own advances.
+    }
+
 
     /**
      * @description Stores user profiles. A user can only access their own document. Admins can manage all users.
      * @path /users/{userId}
-     * @allow (get) A user or admin reads a user profile.
-     * @allow (list) An admin lists all users.
-     * @deny (list) A regular user tries to list all users.
-     * @principle Restricts access to a user's own data, but allows admins full control.
      */
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
@@ -175,9 +176,6 @@ service cloud.firestore {
     /**
      * @description Stores role definitions. Readable by any signed-in user, but only writable by administrators.
      * @path /roles/{roleId}
-     * @allow (list) A signed-in user's client app fetches all roles to display in a user management UI.
-     * @deny (create) A non-admin user tries to create a new role.
-     * @principle Allows role information to be publicly readable within the system while restricting modifications to admins.
      */
     match /roles/{roleId} {
       allow get, list: if isSignedIn();
@@ -187,9 +185,6 @@ service cloud.firestore {
     /**
      * @description Stores system backup logs. All access is restricted to administrators.
      * @path /backup_logs/{backupLogId}
-     * @allow (get) An admin user checks the status of a recent backup.
-     * @deny (list) A regular signed-in user tries to list backup logs.
-     * @principle Secures critical operational logs, ensuring they can only be accessed by privileged accounts.
      */
     match /backup_logs/{backupLogId} {
       allow get, list, create, update, delete: if isAdmin();
@@ -198,9 +193,6 @@ service cloud.firestore {
     /**
      * @description Stores general application settings. Writable by admins.
      * @path /settings/{settingId}
-     * @allow (get) Any signed-in user can read the settings.
-     * @deny (create) A regular user tries to create a new setting document.
-     * @principle Allows configuration data to be read system-wide while protecting it.
      */
      match /settings/{settingId} {
       allow get, list: if isSignedIn();
@@ -210,9 +202,6 @@ service cloud.firestore {
     /**
      * @description Stores daily employee attendance records. Writable by admins.
      * @path /attendances/{attendanceId}
-     * @allow (list) A signed-in user lists attendance records for reports.
-     * @deny (create) A regular user tries to add an attendance record.
-     * @principle Restricts modification of attendance data to administrators.
      */
     match /attendances/{attendanceId} {
       allow get, list: if isSignedIn();
@@ -220,5 +209,3 @@ service cloud.firestore {
     }
   }
 }
-
-    

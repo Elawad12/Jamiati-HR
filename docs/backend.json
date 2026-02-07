@@ -105,6 +105,32 @@
         "description": {
           "type": "string",
           "description": "A description of the job title."
+        },
+        "allowances": {
+          "type": "object",
+          "description": "Role-specific allowances.",
+          "properties": {
+            "natureOfWork": {
+              "type": "number",
+              "description": "Nature of Work allowance."
+            },
+            "clothing": {
+              "type": "number",
+              "description": "Clothing allowance."
+            },
+            "books": {
+              "type": "number",
+              "description": "Books allowance."
+            },
+            "infection": {
+              "type": "number",
+              "description": "Infection allowance."
+            },
+            "special": {
+              "type": "number",
+              "description": "Special allowance."
+            }
+          }
         }
       },
       "required": [
@@ -142,15 +168,15 @@
         "amount"
       ]
     },
-    "Payroll": {
+    "PayrollRun": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Payroll",
+      "title": "PayrollRun",
       "type": "object",
       "description": "Represents a payroll run summary for all employees.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Payroll entity."
+          "description": "Unique identifier for the PayrollRun entity."
         },
         "paymentDate": {
           "type": "string",
@@ -181,6 +207,135 @@
         "deductions",
         "netSalary",
         "employeeCount"
+      ]
+    },
+    "PayrollSlip": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payroll Slip",
+      "type": "object",
+      "description": "Represents a detailed payroll slip for a single employee for a specific payroll run.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "payrollRunId": {
+          "type": "string"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "employeeName": {
+          "type": "string"
+        },
+        "paymentDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "basicSalary": {
+          "type": "number"
+        },
+        "earnings": {
+          "type": "object",
+          "properties": {
+            "costOfLiving": {
+              "type": "number"
+            },
+            "transportation": {
+              "type": "number"
+            },
+            "housing": {
+              "type": "number"
+            },
+            "natureOfWork": {
+              "type": "number"
+            },
+            "clothing": {
+              "type": "number"
+            },
+            "books": {
+              "type": "number"
+            },
+            "infection": {
+              "type": "number"
+            },
+            "special": {
+              "type": "number"
+            }
+          }
+        },
+        "grossSalary": {
+          "type": "number"
+        },
+        "deductions": {
+          "type": "object",
+          "properties": {
+            "socialSecurity": {
+              "type": "number"
+            },
+            "tax": {
+              "type": "number"
+            },
+            "advances": {
+              "type": "number"
+            },
+            "absences": {
+              "type": "number"
+            }
+          }
+        },
+        "totalDeductions": {
+          "type": "number"
+        },
+        "netSalary": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "payrollRunId",
+        "employeeId",
+        "paymentDate",
+        "grossSalary",
+        "totalDeductions",
+        "netSalary"
+      ]
+    },
+    "Advance": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Advance",
+      "type": "object",
+      "description": "Represents a salary advance or loan for an employee.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Pending",
+            "Repaid"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "amount",
+        "date",
+        "status"
       ]
     },
     "User": {
@@ -282,14 +437,34 @@
           "type": "string",
           "description": "The name of the university."
         },
-        "deductionRate": {
+        "costOfLivingRate": {
           "type": "number",
-          "description": "The standard payroll deduction rate as a percentage (e.g., 15 for 15%)."
+          "description": "Cost of living allowance as a percentage of basic salary (e.g., 10 for 10%)."
+        },
+        "transportationAllowance": {
+          "type": "number",
+          "description": "Fixed monthly transportation allowance."
+        },
+        "housingAllowance": {
+          "type": "number",
+          "description": "Fixed monthly housing allowance."
+        },
+        "socialSecurityRate": {
+          "type": "number",
+          "description": "Social security deduction rate as a percentage (e.g., 8 for 8%)."
+        },
+        "taxRate": {
+          "type": "number",
+          "description": "Income tax deduction rate as a percentage (e.g., 15 for 15%)."
         }
       },
       "required": [
         "universityName",
-        "deductionRate"
+        "costOfLivingRate",
+        "transportationAllowance",
+        "housingAllowance",
+        "socialSecurityRate",
+        "taxRate"
       ]
     },
     "Attendance": {
@@ -402,17 +577,49 @@
         }
       },
       {
-        "path": "/payrolls/{payrollId}",
+        "path": "/payroll_runs/{runId}",
         "definition": {
-          "entityName": "Payroll",
+          "entityName": "PayrollRun",
           "schema": {
-            "$ref": "#/backend/entities/Payroll"
+            "$ref": "#/backend/entities/PayrollRun"
           },
-          "description": "Stores payroll data. Includes payrollId as document id.",
+          "description": "Stores payroll run summary data. Includes runId as document id.",
           "params": [
             {
-              "name": "payrollId",
-              "description": "The unique identifier of the payroll record."
+              "name": "runId",
+              "description": "The unique identifier of the payroll run record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/payroll_slips/{slipId}",
+        "definition": {
+          "entityName": "PayrollSlip",
+          "schema": {
+            "$ref": "#/backend/entities/PayrollSlip"
+          },
+          "description": "Stores detailed payroll slip data for each employee in a run.",
+          "params": [
+            {
+              "name": "slipId",
+              "description": "The unique identifier of the payroll slip record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/advances/{advanceId}",
+        "definition": {
+          "entityName": "Advance",
+          "schema": {
+            "$ref": "#/backend/entities/Advance"
+          },
+          "description": "Stores employee salary advance records.",
+          "params": [
+            {
+              "name": "advanceId",
+              "description": "The unique identifier of the advance record."
             }
           ]
         }
@@ -498,7 +705,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to support the Jamiati HR system, focusing on security, scalability, and ease of debugging. The design prioritizes Authorization Independence by denormalizing relevant authorization data, avoiding chained `get()` calls in security rules.  Data is segregated into collections based on access patterns, enabling straightforward security rule definitions.  The use of path-based ownership and membership maps enhances security and simplifies list operations (QAPs).  Explicit state modeling and consistent naming conventions improve data clarity and maintainability.\n\nSpecifically:\n\n*   `/employees`: Stores employee data. `departmentId`, `jobTitleId`, and `salaryGradeId` fields are used for relationship management.\n*   `/departments`: Stores department information.\n*   `/job_titles`: Stores job title information.\n*   `/salary_grades`: Stores salary grade information.\n*   `/payrolls`: Stores payroll data.  `employeeId` field is used for relationship management.\n*   `/users/{userId}`: Stores user profiles.  Path-based ownership ensures that only the user can access their profile data.\n*   `/roles`: Stores role information.\n*   `/backup_logs`: Stores backup logs.  Accessible to administrators only (requires a separate mechanism for admin role assignment).\n*   `/settings/{settingId}`: A new collection to store general application settings, like the university name.\n*   `/attendances`: Stores daily employee attendance records. Writable by admins.\n\nAuthorization Independence:\n\n*   The primary method for ensuring Authorization Independence is to avoid complex `get()` calls in security rules. Role-based access control is implemented with a separate roles collection, avoiding the need to fetch user roles from their documents during authorization. While the data model doesn't explicitly denormalize authorization data into every document, the design allows for efficient queries and rule definitions based on document paths and properties.\n\nQAPs (Rules are not Filters):\n\n*   The structure supports secure `list` operations by segregating data based on access patterns. For example, employee data is stored in the `/employees` collection, and security rules can be applied to control access to this collection based on the user's role and permissions, retrieved through a dedicated function rather than filtering based on document content. Backups are accessible only to administrators, meaning there's no need to design rules that filter results. Payroll information might be restricted to HR managers and the employee themselves, which can be implemented without having to load and filter all payroll documents.\n"
+    "reasoning": "The Firestore data structure has been updated to support a more detailed payroll system. The 'Payroll' entity was renamed to 'PayrollRun' for clarity. New entities 'PayrollSlip' and 'Advance' have been introduced to store detailed payroll calculations per employee and to manage salary advances, respectively. The 'JobTitle' entity now includes an 'allowances' object for role-specific benefits. The 'GeneralSettings' entity was updated to include configurable rates for general allowances and deductions, replacing the single 'deductionRate' with more specific fields like 'socialSecurityRate' and 'taxRate'. The firestore structure reflects these new collections and renames, ensuring a scalable and organized database schema for the enhanced HR system.\n"
   }
 }
-    

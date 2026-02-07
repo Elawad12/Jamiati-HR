@@ -34,8 +34,8 @@ export default function DashboardPage() {
   const departmentsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
   const { data: departmentsData, isLoading: departmentsLoading } = useCollection<any>(departmentsQuery);
 
-  const payrollsQuery = useMemoFirebase(() => collection(firestore, 'payrolls'), [firestore]);
-  const { data: payrollsData, isLoading: payrollsLoading } = useCollection<any>(payrollsQuery);
+  const payrollRunsQuery = useMemoFirebase(() => collection(firestore, 'payroll_runs'), [firestore]);
+  const { data: payrollRunsData, isLoading: payrollsLoading } = useCollection<any>(payrollRunsQuery);
   
   const isLoading = employeesLoading || departmentsLoading || payrollsLoading;
 
@@ -64,11 +64,11 @@ export default function DashboardPage() {
   const totalDepartments = React.useMemo(() => departmentsData?.length || 0, [departmentsData]);
 
   const { totalPayroll, salaryTrendData } = React.useMemo(() => {
-    if (!payrollsData) {
+    if (!payrollRunsData) {
       return { totalPayroll: 0, salaryTrendData: [] };
     }
 
-    const sortedPayrolls = [...payrollsData].sort((a, b) => {
+    const sortedPayrolls = [...payrollRunsData].sort((a, b) => {
         const dateA = a.paymentDate?.toDate ? a.paymentDate.toDate() : new Date(a.paymentDate);
         const dateB = b.paymentDate?.toDate ? b.paymentDate.toDate() : new Date(b.paymentDate);
         return dateA.getTime() - dateB.getTime();
@@ -83,7 +83,7 @@ export default function DashboardPage() {
     }));
     
     return { totalPayroll, salaryTrendData };
-  }, [payrollsData]);
+  }, [payrollRunsData]);
 
 
   const employeeByDeptData = React.useMemo(() => {

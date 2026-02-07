@@ -12,7 +12,8 @@ import {
   ChevronDown,
   Loader,
   UserCog,
-  CalendarCheck
+  CalendarCheck,
+  HandCoins
 } from "lucide-react";
 import {
   SidebarProvider,
@@ -40,6 +41,7 @@ const navItems = [
   { href: "/attendance", icon: CalendarCheck, label: "Attendance" },
   { href: "/users", icon: UserCog, label: "User Management" },
   { href: "/payroll", icon: CreditCard, label: "Payroll" },
+  { href: "/advances", icon: HandCoins, label: "Advances" },
   { href: "/reports", icon: FileText, label: "Reports" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
@@ -131,5 +133,3 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
-
-    
