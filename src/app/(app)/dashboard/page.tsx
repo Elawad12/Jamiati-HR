@@ -1,28 +1,14 @@
 "use client";
 
 import { Users, Building, Wallet, Activity } from "lucide-react";
+import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
-import { Bar, BarChart, Line, LineChart, CartesianGrid } from "recharts";
+import { Bar, BarChart, Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-
-const employeeData = [
-  { name: "Engineering", count: 45 },
-  { name: "Admin", count: 32 },
-  { name: "Arts", count: 78 },
-  { name: "Science", count: 65 },
-  { name: "Support", count: 112 },
-  { name: "Security", count: 55 },
-];
-
-const salaryData = [
-  { month: "Jan", salary: 4000000 },
-  { month: "Feb", salary: 4200000 },
-  { month: "Mar", salary: 4100000 },
-  { month: "Apr", salary: 4500000 },
-  { month: "May", salary: 4400000 },
-  { month: "Jun", salary: 4700000 },
-];
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const chartConfig = {
   count: {
@@ -32,10 +18,61 @@ const chartConfig = {
   salary: {
     label: "Salary",
     color: "hsl(var(--accent))",
-  }
+  },
+  employees: {
+    label: "Employees",
+    color: "hsl(var(--chart-1))",
+  },
 };
 
 export default function DashboardPage() {
+  const firestore = useFirestore();
+
+  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
+
+  const departmentsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+  const { data: departmentsData, isLoading: departmentsLoading } = useCollection<any>(departmentsQuery);
+
+  const payrollsQuery = useMemoFirebase(() => collection(firestore, 'payrolls'), [firestore]);
+  const { data: payrollsData, isLoading: payrollsLoading } = useCollection<any>(payrollsQuery);
+  
+  const isLoading = employeesLoading || departmentsLoading || payrollsLoading;
+
+  const totalEmployees = React.useMemo(() => employeesData?.length || 0, [employeesData]);
+  const totalDepartments = React.useMemo(() => departmentsData?.length || 0, [departmentsData]);
+
+  const { totalPayroll, salaryTrendData } = React.useMemo(() => {
+    if (!payrollsData) {
+      return { totalPayroll: 0, salaryTrendData: [] };
+    }
+
+    const sortedPayrolls = [...payrollsData].sort((a, b) => new Date(a.paymentDate).getTime() - new Date(b.paymentDate).getTime());
+    
+    const latestPayroll = sortedPayrolls.length > 0 ? sortedPayrolls[sortedPayrolls.length - 1] : null;
+    const totalPayroll = latestPayroll?.netSalary || 0;
+
+    const salaryTrendData = sortedPayrolls.slice(-6).map(p => ({
+        month: new Date(p.paymentDate).toLocaleString('default', { month: 'short' }),
+        salary: p.netSalary,
+    }));
+    
+    return { totalPayroll, salaryTrendData };
+  }, [payrollsData]);
+
+
+  const employeeByDeptData = React.useMemo(() => {
+    if (!employeesData || !departmentsData) {
+      return [];
+    }
+    const deptCounts = departmentsData.map(dept => {
+      const count = employeesData.filter(emp => emp.departmentId === dept.id).length;
+      return { name: dept.name, count };
+    });
+    return deptCounts;
+  }, [employeesData, departmentsData]);
+
+
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
       <PageHeader title="Dashboard" />
@@ -46,8 +83,8 @@ export default function DashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">387</div>
-            <p className="text-xs text-muted-foreground">+2 from last month</p>
+            {isLoading ? <Skeleton className="h-8 w-1/2" /> : <div className="text-2xl font-bold">{totalEmployees}</div>}
+            <p className="text-xs text-muted-foreground">&nbsp;</p>
           </CardContent>
         </Card>
         <Card>
@@ -56,18 +93,18 @@ export default function DashboardPage() {
             <Building className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">12</div>
+            {isLoading ? <Skeleton className="h-8 w-1/2" /> : <div className="text-2xl font-bold">{totalDepartments}</div>}
              <p className="text-xs text-muted-foreground">&nbsp;</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Payroll (June)</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Payroll (Latest)</CardTitle>
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">SDG 4.7M</div>
-            <p className="text-xs text-muted-foreground">+5.2% from last month</p>
+             {isLoading ? <Skeleton className="h-8 w-1/2" /> : <div className="text-2xl font-bold">SDG {totalPayroll.toLocaleString()}</div>}
+            <p className="text-xs text-muted-foreground">&nbsp;</p>
           </CardContent>
         </Card>
         <Card>
@@ -76,7 +113,8 @@ export default function DashboardPage() {
             <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">15</div>
+            {/* Hardcoded for now */}
+            <div className="text-2xl font-bold">0</div>
             <p className="text-xs text-muted-foreground">New hires this month</p>
           </CardContent>
         </Card>
@@ -87,13 +125,17 @@ export default function DashboardPage() {
             <CardTitle>Employees by Department</CardTitle>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
-              <BarChart accessibilityLayer data={employeeData}>
-                <CartesianGrid vertical={false} />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="count" fill="var(--color-count)" radius={4} />
-              </BarChart>
-            </ChartContainer>
+            {isLoading ? <Skeleton className="h-[300px] w-full" /> : (
+              <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
+                <BarChart accessibilityLayer data={employeeByDeptData}>
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="name" tickLine={false} tickMargin={10} axisLine={false} tick={false} />
+                  <YAxis />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="count" fill="var(--color-employees)" radius={4} />
+                </BarChart>
+              </ChartContainer>
+            )}
           </CardContent>
         </Card>
         <Card>
@@ -101,13 +143,17 @@ export default function DashboardPage() {
             <CardTitle>Salary Trend</CardTitle>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
-              <LineChart accessibilityLayer data={salaryData}>
-                <CartesianGrid vertical={false} />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Line type="monotone" dataKey="salary" stroke="var(--color-salary)" strokeWidth={2} dot={false} />
-              </LineChart>
-            </ChartContainer>
+            {isLoading ? <Skeleton className="h-[300px] w-full" /> : (
+              <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
+                <LineChart accessibilityLayer data={salaryTrendData}>
+                  <CartesianGrid vertical={false} />
+                   <XAxis dataKey="month" tickLine={false} tickMargin={10} axisLine={false} />
+                  <YAxis domain={['dataMin - 100000', 'dataMax + 100000']} tickFormatter={(value) => `${Number(value) / 1000000}M`} />
+                  <ChartTooltip content={<ChartTooltipContent formatter={(value) => `SDG ${Number(value).toLocaleString()}`} />} />
+                  <Line type="monotone" dataKey="salary" stroke="var(--color-salary)" strokeWidth={2} dot={false} />
+                </LineChart>
+              </ChartContainer>
+            )}
           </CardContent>
         </Card>
       </div>

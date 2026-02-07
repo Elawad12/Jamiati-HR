@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Accordion,
   AccordionContent,
@@ -10,8 +12,39 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
+import React from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function SettingsPage() {
+  const firestore = useFirestore();
+  const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
+  const { data: salaryGradesData, isLoading } = useCollection<any>(salaryGradesQuery);
+
+  const sortedGrades = React.useMemo(() => {
+    if (!salaryGradesData) return [];
+    // First, create a map to group steps by grade
+    const gradesMap = new Map<number, any[]>();
+    salaryGradesData.forEach(grade => {
+        if (!gradesMap.has(grade.grade)) {
+            gradesMap.set(grade.grade, []);
+        }
+        gradesMap.get(grade.grade)?.push(grade);
+    });
+
+    // Then, sort each group of steps
+    gradesMap.forEach((steps, grade) => {
+        steps.sort((a, b) => a.step - b.step);
+    });
+    
+    // Finally, convert the map to an array and sort by grade
+    return Array.from(gradesMap.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([grade, steps]) => ({ grade, steps }));
+
+  }, [salaryGradesData]);
+
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
       <PageHeader title="Settings" />
@@ -31,36 +64,27 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Accordion type="single" collapsible className="w-full">
-                <AccordionItem value="item-1">
-                  <AccordionTrigger>Grade 1: Senior Management</AccordionTrigger>
-                  <AccordionContent>
-                    <p>Base Salary: SDG 500,000</p>
-                    <p>Steps: 5, with 5% increment per step.</p>
-                  </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-2">
-                  <AccordionTrigger>Grade 2: Professors & Department Heads</AccordionTrigger>
-                  <AccordionContent>
-                    <p>Base Salary: SDG 350,000</p>
-                    <p>Steps: 5, with 4% increment per step.</p>
-                  </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-3">
-                  <AccordionTrigger>Grade 3: Lecturers & Senior Staff</AccordionTrigger>
-                  <AccordionContent>
-                    <p>Base Salary: SDG 250,000</p>
-                    <p>Steps: 6, with 4% increment per step.</p>
-                  </AccordionContent>
-                </AccordionItem>
-                 <AccordionItem value="item-4">
-                  <AccordionTrigger>Grade 4: Junior Staff & Technicians</AccordionTrigger>
-                  <AccordionContent>
-                    <p>Base Salary: SDG 150,000</p>
-                    <p>Steps: 6, with 3% increment per step.</p>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
+              {isLoading ? (
+                 <div className="space-y-2">
+                    {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+                 </div>
+              ) : (
+                <Accordion type="single" collapsible className="w-full">
+                  {sortedGrades.map(({ grade, steps }) => (
+                     <AccordionItem value={`item-grade-${grade}`} key={grade}>
+                      <AccordionTrigger>Grade {grade}</AccordionTrigger>
+                      <AccordionContent>
+                        {steps.map(stepInfo => (
+                           <div key={stepInfo.id} className="flex justify-between py-1">
+                             <span>Step {stepInfo.step}</span>
+                             <span>SDG {stepInfo.amount.toLocaleString()}</span>
+                           </div>
+                        ))}
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

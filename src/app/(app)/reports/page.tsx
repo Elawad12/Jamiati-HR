@@ -1,17 +1,53 @@
+"use client";
+
 import { Download } from "lucide-react";
+import React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
-
-const salaryReport = [
-  { department: "Engineering", totalSalary: "1,200,000", employeeCount: 45 },
-  { department: "Faculty of Arts", totalSalary: "1,800,000", employeeCount: 78 },
-  { department: "Administration", totalSalary: "750,000", employeeCount: 32 },
-];
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ReportsPage() {
+    const firestore = useFirestore();
+
+    const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+    const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
+
+    const departmentsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+    const { data: departmentsData, isLoading: departmentsLoading } = useCollection<any>(departmentsQuery);
+
+    const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
+    const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
+
+    const isLoading = employeesLoading || departmentsLoading || salaryGradesLoading;
+
+    const salaryReport = React.useMemo(() => {
+        if (!employeesData || !departmentsData || !salaryGradesData) {
+            return [];
+        }
+
+        return departmentsData.map(dept => {
+            const deptEmployees = employeesData.filter(emp => emp.departmentId === dept.id);
+            const employeeCount = deptEmployees.length;
+            
+            const totalSalary = deptEmployees.reduce((acc, emp) => {
+                const grade = salaryGradesData.find(g => g.id === emp.salaryGradeId);
+                return acc + (grade?.amount || 0);
+            }, 0);
+
+            return {
+                department: dept.name,
+                totalSalary: totalSalary.toLocaleString(),
+                employeeCount: employeeCount
+            };
+        }).filter(r => r.employeeCount > 0);
+
+    }, [employeesData, departmentsData, salaryGradesData]);
+
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
       <PageHeader title="Reports" />
@@ -27,7 +63,7 @@ export default function ReportsPage() {
               <div className="grid gap-2">
                 <CardTitle>Department Salary Overview</CardTitle>
                 <CardDescription>
-                  Summary of salary distribution across departments for the current month.
+                  Summary of salary distribution across departments.
                 </CardDescription>
               </div>
               <Button size="sm" className="ml-auto gap-1">
@@ -47,13 +83,29 @@ export default function ReportsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {salaryReport.map((row) => (
-                    <TableRow key={row.department}>
-                      <TableCell className="font-medium">{row.department}</TableCell>
-                      <TableCell>{row.totalSalary}</TableCell>
-                      <TableCell>{row.employeeCount}</TableCell>
+                  {isLoading ? (
+                    [...Array(3)].map((_, i) => (
+                      <TableRow key={i}>
+                        <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                      </TableRow>
+                    ))
+                  ) : salaryReport.length > 0 ? (
+                    salaryReport.map((row) => (
+                      <TableRow key={row.department}>
+                        <TableCell className="font-medium">{row.department}</TableCell>
+                        <TableCell>{row.totalSalary}</TableCell>
+                        <TableCell>{row.employeeCount}</TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                     <TableRow>
+                      <TableCell colSpan={3} className="text-center">
+                        No salary data to report.
+                      </TableCell>
                     </TableRow>
-                  ))}
+                  )}
                 </TableBody>
               </Table>
             </CardContent>
