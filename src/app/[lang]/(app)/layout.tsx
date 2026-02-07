@@ -1,0 +1,190 @@
+"use client";
+
+import Link from "next/link";
+import {
+  Users,
+  LayoutDashboard,
+  FileText,
+  CreditCard,
+  Settings,
+  LogOut,
+  ChevronDown,
+  Loader,
+  UserCog,
+  CalendarCheck,
+  HandCoins
+} from "lucide-react";
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarFooter,
+  SidebarTrigger,
+  SidebarInset,
+} from "@/components/ui/sidebar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { useUser, useAuth, useFirestore } from "@/firebase";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { signOut } from "firebase/auth";
+import { collection, doc, getDocs, writeBatch } from "firebase/firestore";
+import { useDictionary } from "@/components/dictionary-provider";
+import LanguageSwitcher from "@/components/language-switcher";
+
+
+const defaultRoles = [
+    { 
+        id: 'hr_manager', 
+        name: 'مدير الموارد البشرية', 
+        permissions: ['manage_employees', 'view_employees', 'manage_payroll', 'view_payroll', 'manage_settings', 'view_reports', 'manage_roles'] 
+    },
+    { 
+        id: 'hr_assistant', 
+        name: 'مساعد موارد بشرية', 
+        permissions: ['view_employees', 'manage_employees', 'view_reports', 'manage_payroll'] 
+    },
+    { 
+        id: 'employee', 
+        name: 'موظف', 
+        permissions: [] 
+    }
+];
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const router = useRouter();
+  const dict = useDictionary();
+
+  const navItems = [
+    { href: "/dashboard", icon: LayoutDashboard, label: dict.nav.dashboard },
+    { href: "/employees", icon: Users, label: dict.nav.employees },
+    { href: "/attendance", icon: CalendarCheck, label: dict.nav.attendance },
+    { href: "/users", icon: UserCog, label: dict.nav.userManagement },
+    { href: "/payroll", icon: CreditCard, label: dict.nav.payroll },
+    { href: "/advances", icon: HandCoins, label: dict.nav.advances },
+    { href: "/reports", icon: FileText, label: dict.nav.reports },
+    { href: "/settings", icon: Settings, label: dict.nav.settings },
+  ];
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [isUserLoading, user, router]);
+
+  // Seed initial roles if they don't exist
+  useEffect(() => {
+    const seedRoles = async () => {
+        if (!firestore) return;
+        const rolesRef = collection(firestore, 'roles');
+        try {
+            const snapshot = await getDocs(rolesRef);
+            if (snapshot.empty) {
+                const batch = writeBatch(firestore);
+                defaultRoles.forEach(roleData => {
+                    const docRef = doc(firestore, 'roles', roleData.id);
+                    batch.set(docRef, roleData);
+                });
+                await batch.commit();
+            }
+        } catch (error) {
+            console.error("Error seeding roles: ", error);
+        }
+    };
+    if (firestore && user) { // Only run if firestore is available and user is logged in
+        seedRoles();
+    }
+  }, [firestore, user]);
+
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      router.push('/login');
+    } catch (error) {
+      console.error("Error signing out: ", error);
+    }
+  };
+  
+  const userAvatar = PlaceHolderImages.find(p => p.id === "user-avatar-1");
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <SidebarProvider>
+      <Sidebar>
+        <SidebarHeader>
+          <div className="flex h-12 items-center gap-2 p-2">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-7 shrink-0 text-sidebar-primary">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+              <path d="M2 17l10 5 10-5"></path>
+              <path d="M2 12l10 5 10-5"></path>
+            </svg>
+            <h1 className="text-xl font-bold text-sidebar-foreground group-data-[collapsible=icon]:hidden">
+              {dict.login.title}
+            </h1>
+            <div className="flex-1" />
+            <SidebarTrigger className="text-sidebar-foreground/70 hover:text-sidebar-foreground group-data-[collapsible=icon]:hidden" />
+          </div>
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarMenu>
+            {navItems.map((item) => (
+              <SidebarMenuItem key={item.href}>
+                <SidebarMenuButton asChild tooltip={item.label}>
+                  <Link href={item.href}>
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarContent>
+        <SidebarFooter>
+           <div className="flex items-center gap-2">
+             <LanguageSwitcher />
+             <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex w-full items-center gap-2 rounded-md p-2 text-left text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={userAvatar?.imageUrl} data-ai-hint={userAvatar?.imageHint} />
+                    <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
+                    <span className="font-semibold">{user.email}</span>
+                    <span className="text-xs text-sidebar-foreground/70">{dict.sidebar.administrator}</span>
+                  </div>
+                  <ChevronDown className="ml-auto h-4 w-4 shrink-0 group-data-[collapsible=icon]:hidden" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="top" align="start" className="w-56">
+                  <DropdownMenuItem onClick={handleLogout}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      <span>{dict.common.logout}</span>
+                  </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+           </div>
+        </SidebarFooter>
+      </Sidebar>
+      <SidebarInset>
+        {children}
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

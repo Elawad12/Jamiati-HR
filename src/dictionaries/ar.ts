@@ -1,0 +1,591 @@
+const dictionary = {
+    "common": {
+        "email": "البريد الإلكتروني",
+        "password": "كلمة المرور",
+        "name": "الاسم",
+        "description": "الوصف",
+        "status": "الحالة",
+        "actions": "الإجراءات",
+        "search": "بحث",
+        "add": "إضافة",
+        "edit": "تعديل",
+        "delete": "حذف",
+        "save": "حفظ",
+        "cancel": "إلغاء",
+        "confirm": "تأكيد",
+        "view": "عرض",
+        "viewDetails": "عرض التفاصيل",
+        "loading": "جاري التحميل...",
+        "back": "رجوع",
+        "submit": "إرسال",
+        "close": "إغلاق",
+        "optional": "اختياري",
+        "print": "طباعة",
+        "download": "تنزيل",
+        "preview": "معاينة",
+        "logout": "تسجيل الخروج",
+        "sdg": "جنيه",
+        "areYouSure": "هل أنت متأكد تمامًا؟",
+        "actionCannotBeUndone": "لا يمكن التراجع عن هذا الإجراء.",
+        "success": "نجاح",
+        "error": "خطأ",
+        "all": "الكل"
+    },
+    "nav": {
+        "dashboard": "لوحة التحكم",
+        "employees": "الموظفين",
+        "attendance": "الحضور",
+        "userManagement": "إدارة المستخدمين",
+        "payroll": "الرواتب",
+        "advances": "السلفيات",
+        "reports": "التقارير",
+        "settings": "الإعدادات"
+    },
+    "login": {
+        "title": "جامعتي للموارد البشرية",
+        "description": "أدخل بريدك الإلكتروني أدناه لتسجيل الدخول إلى حسابك",
+        "forgotPassword": "هل نسيت كلمة المرور؟",
+        "login": "تسجيل الدخول"
+    },
+    "forgotPassword": {
+        "title": "جامعتي للموارد البشرية",
+        "description": "أدخل بريدك الإلكتروني لتلقي رابط إعادة تعيين كلمة المرور.",
+        "sendResetLink": "إرسال رابط إعادة التعيين",
+        "backToLogin": "العودة إلى تسجيل الدخول"
+    },
+    "dashboard": {
+        "title": "لوحة التحكم",
+        "selectYear": "اختر السنة",
+        "totalEmployees": "إجمالي الموظفين",
+        "active": "نشط",
+        "inactive": "غير نشط",
+        "departments": "الأقسام",
+        "totalPayrollLatest": "إجمالي الرواتب (الأحدث)",
+        "newHires": "الموظفون الجدد",
+        "newHiresInYear": "موظفون جدد في {year}",
+        "employeesByDepartment": "الموظفون حسب القسم",
+        "salaryTrend": "اتجاه الرواتب ({year})",
+        "employeesChartLabel": "الموظفين",
+        "salaryChartLabel": "الراتب"
+    },
+    "employees": {
+        "title": "الموظفين",
+        "addEmployee": "إضافة موظف",
+        "manageTitle": "إدارة الموظفين",
+        "manageDescription": "عرض وبحث وإدارة جميع موظفي الجامعة.",
+        "searchPlaceholder": "ابحث عن الموظفين بالاسم أو البريد الإلكتروني...",
+        "table": {
+            "name": "الاسم",
+            "department": "القسم",
+            "jobTitle": "المسمى الوظيفي",
+            "status": "الحالة"
+        },
+        "actions": {
+            "label": "الإجراءات",
+            "viewProfile": "عرض الملف الشخصي",
+            "edit": "تعديل",
+            "deactivate": "تعطيل",
+            "activate": "تفعيل",
+            "delete": "حذف"
+        },
+        "dialogs": {
+            "addTitle": "إضافة موظف جديد",
+            "addDescription": "املأ التفاصيل أدناه لإضافة موظف جديد إلى النظام.",
+            "editTitle": "تعديل موظف",
+            "editDescription": "تحديث تفاصيل هذا الموظف.",
+            "statusChangeTitle": "هل أنت متأكد تمامًا؟",
+            "statusChangeDescription": "سيؤدي هذا إلى تغيير حالة {employeeName} إلى {newStatus}.",
+            "deleteTitle": "هل أنت متأكد من حذف هذا الموظف؟",
+            "deleteDescription": "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف سجل الموظف {employeeName} بشكل دائم."
+        },
+        "toasts": {
+            "statusUpdated": "تم تحديث الحالة",
+            "statusUpdatedDescription": "تم تغيير حالة {employeeName} إلى {newStatus}.",
+            "employeeDeleted": "تم حذف الموظف",
+            "employeeDeletedDescription": "تم حذف {employeeName} بشكل دائم.",
+            "employeeAdded": "تمت إضافة الموظف",
+            "employeeAddedDescription": "تمت إضافة {employeeName} بنجاح.",
+            "employeeUpdated": "تم تحديث الموظف",
+            "employeeUpdatedDescription": "تم تحديث تفاصيل {employeeName} بنجاح."
+        }
+    },
+    "employeeProfile": {
+        "title": "الملف الشخصي للموظف",
+        "backToEmployees": "العودة إلى الموظفين",
+        "tabs": {
+            "details": "التفاصيل",
+            "advances": "السلفيات",
+            "attendance": "الحضور"
+        },
+        "details": {
+            "nationalId": "الرقم الوطني",
+            "dateOfBirth": "تاريخ الميلاد",
+            "email": "البريد الإلكتروني",
+            "phone": "الهاتف",
+            "address": "العنوان",
+            "department": "القسم",
+            "jobType": "نوع الوظيفة",
+            "qualification": "المؤهل العلمي",
+            "hireDate": "تاريخ التعيين",
+            "salary": "الراتب",
+            "customSalary": "(مخصص)",
+            "gradeStep": "الدرجة {grade}، العلاوة {step}"
+        },
+        "advances": {
+            "amount": "المبلغ (جنيه)",
+            "date": "التاريخ",
+            "reason": "السبب",
+            "status": "الحالة",
+            "noAdvances": "لا توجد سلفيات لهذا الموظف."
+        },
+        "attendance": {
+            "date": "التاريخ",
+            "status": "الحالة",
+            "noRecords": "لا توجد سجلات حضور."
+        },
+        "notFound": "لم يتم العثور على الموظف."
+    },
+    "employeeForm": {
+        "personalInfo": "المعلومات الشخصية",
+        "firstName": "الاسم الأول",
+        "lastName": "الاسم الأخير",
+        "middleName": "الاسم الأوسط (اختياري)",
+        "thirdName": "الاسم الثالث (اختياري)",
+        "nationalId": "الرقم الوطني",
+        "dateOfBirth": "تاريخ الميلاد",
+        "pickDate": "اختر تاريخ",
+        "qualification": "المؤهل العلمي",
+        "address": "العنوان (اختياري)",
+        "contactInfo": "معلومات الاتصال",
+        "email": "البريد الإلكتروني",
+        "phoneNumber": "رقم الهاتف (اختياري)",
+        "jobSalaryInfo": "معلومات الوظيفة والراتب",
+        "jobType": "نوع الوظيفة",
+        "selectJobType": "اختر نوع الوظيفة",
+        "department": "القسم",
+        "selectDepartment": "اختر قسم",
+        "jobTitle": "المسمى الوظيفي",
+        "selectJobTitle": "اختر مسمى وظيفي",
+        "hireDate": "تاريخ التعيين",
+        "salaryMethod": "طريقة تحديد الراتب",
+        "standardGrade": "درجة قياسية",
+        "customAmount": "مبلغ مخصص",
+        "salaryGrade": "الدرجة والعلاوة",
+        "selectSalaryGrade": "اختر درجة وعلاوة",
+        "customBasicSalary": "الراتب الأساسي المخصص (جنيه)",
+        "addEmployee": "إضافة موظف",
+        "saveChanges": "حفظ التغييرات",
+        "jobTypes": {
+            "Academic": "أكاديمي",
+            "Administrative": "إداري",
+            "Technical": "تقني",
+            "Laborer": "عامل",
+            "Guard": "حارس",
+            "Skilled Laborer": "عامل ماهر",
+            "Engineer": "مهندس",
+            "Technician": "فني"
+        }
+    },
+    "attendance": {
+        "title": "إدارة الحضور",
+        "sheetTitle": "ورقة الحضور اليومية",
+        "sheetDescription": "سجل حالات الغياب أو الإجازات للتاريخ المحدد. يُعتبر الموظفون \"حاضرون\" بشكل افتراضي إذا لم يتم تحديد حالة لهم.",
+        "employee": "الموظف",
+        "status": "الحالة",
+        "markStatus": "تحديد الحالة",
+        "present": "حاضر",
+        "absent": "غائب",
+        "onLeave": "إجازة",
+        "clearStatus": "مسح الحالة",
+        "noEmployees": "لا يوجد موظفين.",
+        "toasts": {
+            "statusCleared": "تم مسح الحالة",
+            "statusClearedDescription": "تم مسح حالة الحضور.",
+            "attendanceUpdated": "تم تحديث الحضور",
+            "attendanceMarked": "تم تسجيل الحضور",
+            "statusSaved": "تم حفظ الحالة بنجاح."
+        }
+    },
+    "advances": {
+        "title": "السلفيات",
+        "addAdvance": "إضافة سلفية",
+        "manageTitle": "إدارة السلفيات",
+        "manageDescription": "تتبع وإدارة جميع سلفيات الموظفين.",
+        "searchPlaceholder": "ابحث باسم الموظف...",
+        "table": {
+            "employee": "الموظف",
+            "amount": "المبلغ (جنيه)",
+            "date": "التاريخ",
+            "status": "الحالة"
+        },
+        "noAdvances": "لا توجد سلفيات.",
+        "dialogs": {
+            "addTitle": "إضافة سلفية جديدة",
+            "addDescription": "املأ التفاصيل لتسجيل سلفية جديدة.",
+            "deleteTitle": "هل أنت متأكد من حذف هذه السلفية؟",
+            "deleteDescription": "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف سجل السلفية لـ {employeeName} بشكل دائم."
+        },
+        "form": {
+            "employee": "الموظف",
+            "selectEmployee": "اختر موظف",
+            "amount": "المبلغ (جنيه)",
+            "date": "التاريخ",
+            "reason": "السبب (اختياري)",
+            "addAdvance": "إضافة سلفية"
+        },
+        "toasts": {
+            "deleted": "تم حذف السلفية",
+            "deletedDescription": "تم حذف السلفية لـ {employeeName}.",
+            "added": "تمت إضافة السلفية",
+            "addedDescription": "تم تسجيل السلفية لـ {employeeName}."
+        },
+        "statuses": {
+            "Pending": "معلقة",
+            "Repaid": "مسددة"
+        }
+    },
+    "payroll": {
+        "title": "الرواتب",
+        "nextRun": "التشغيل التالي",
+        "runNewPayroll": "تشغيل كشف رواتب جديد",
+        "running": "جاري التشغيل...",
+        "runDialogTitle": "هل أنت متأكد من تشغيل الرواتب؟",
+        "runDialogDescription": "سيقوم هذا الإجراء بحساب وإنهاء كشف الرواتب لجميع الموظفين النشطين للفترة الحالية، مع الأخذ في الاعتبار العلاوات والخصومات والغيابات والسلفيات. لا يمكن التراجع عن هذا الإجراء.",
+        "summaryTitle": "ملخص لـ {period}",
+        "summaryDescription": "تفصيل لآخر كشف رواتب مكتمل لـ {employeeCount} موظف.",
+        "earnings": "الاستحقاقات",
+        "basicSalary": "الراتب الأساسي",
+        "totalGrossSalary": "إجمالي الراتب المستحق",
+        "deductions": "الاستقطاعات",
+        "totalDeductions": "إجمالي الاستقطاعات",
+        "finalSummary": "الملخص النهائي",
+        "totalNetSalary": "صافي الراتب",
+        "noPayrollRun": "لم يتم تشغيل أي كشف رواتب بعد.",
+        "noPayrollRunDescription": "انقر على \"تشغيل كشف رواتب جديد\" للبدء.",
+        "historyTitle": "سجل الرواتب",
+        "historyDescription": "مراجعة كشوفات الرواتب السابقة.",
+        "historyTable": {
+            "period": "الفترة",
+            "runDate": "تاريخ التشغيل",
+            "grossSalary": "إجمالي الراتب (جنيه)",
+            "deductions": "الاستقطاعات (جنيه)",
+            "netSalary": "صافي الراتب (جنيه)",
+            "status": "الحالة",
+            "paid": "مدفوع"
+        },
+        "noHistory": "لا يوجد سجل للرواتب.",
+        "toasts": {
+            "runError": "خطأ في تشغيل الرواتب",
+            "runErrorDescription": "لم يمكن تحميل البيانات المطلوبة.",
+            "runSuccess": "تم تشغيل الرواتب بنجاح",
+            "runSuccessDescription": "تمت معالجة الرواتب لـ {count} موظف.",
+            "runFailed": "فشل تشغيل الرواتب",
+            "runFailedDescription": "حدث خطأ غير متوقع."
+        }
+    },
+    "payrollRunDetails": {
+        "title": "تفاصيل الرواتب لـ {period}",
+        "backToPayroll": "العودة إلى الرواتب",
+        "slipsTitle": "قسائم الرواتب",
+        "slipsDescription": "عرض جميع قسائم رواتب الموظفين لهذا التشغيل.",
+        "table": {
+            "employee": "الموظف",
+            "grossSalary": "إجمالي الراتب (جنيه)",
+            "totalDeductions": "إجمالي الاستقطاعات (جنيه)",
+            "netSalary": "صافي الراتب (جنيه)"
+        },
+        "noSlips": "لا توجد قسائم رواتب لهذا التشغيل.",
+        "slipDetailsTitle": "تفاصيل قسيمة الراتب",
+        "slipDetailsDescription": "تفصيل لـ {employeeName} عن {period}."
+    },
+    "slipDetails": {
+        "earnings": "الاستحقاقات",
+        "basicSalary": "الراتب الأساسي",
+        "grossSalary": "إجمالي الراتب",
+        "deductions": "الاستقطاعات",
+        "totalDeductions": "إجمالي الاستقطاعات",
+        "netSalary": "صافي الراتب"
+    },
+    "reports": {
+        "title": "التقارير",
+        "tabs": {
+            "salary": "تقارير الرواتب",
+            "employee": "بيانات الموظفين",
+            "attendance": "الحضور",
+            "certificates": "الشهادات"
+        },
+        "salaryReport": {
+            "title": "نظرة عامة على رواتب الأقسام",
+            "description": "ملخص توزيع الرواتب عبر الأقسام.",
+            "department": "القسم",
+            "totalSalary": "إجمالي الراتب (جنيه)",
+            "numEmployees": "عدد الموظفين",
+            "noData": "لا توجد بيانات رواتب لعرضها."
+        },
+        "employeeReport": {
+            "title": "تقرير بيانات الموظفين",
+            "description": "قائمة كاملة بجميع الموظفين في النظام.",
+            "download": "تنزيل التقرير",
+            "name": "الاسم",
+            "department": "القسم",
+            "jobTitle": "المسمى الوظيفي",
+            "hireDate": "تاريخ التعيين",
+            "noEmployees": "لا يوجد موظفين."
+        },
+        "attendanceReport": {
+            "title": "تقرير الحضور",
+            "description": "عرض وتنزيل سجلات الحضور اليومية لجميع الموظفين.",
+            "employee": "الموظف",
+            "date": "التاريخ",
+            "status": "الحالة",
+            "noRecords": "لا توجد سجلات حضور."
+        },
+        "certificates": {
+            "title": "إصدار الشهادات",
+            "description": "اختر موظفًا ونوع شهادة لإصدار مستند قابل للطباعة.",
+            "selectEmployee": "اختر موظف...",
+            "selectCertificate": "اختر نوع الشهادة...",
+            "preview": "معاينة الشهادة",
+            "previewTitle": "معاينة الشهادة",
+            "types": {
+                "salary": "شهادة راتب",
+                "experience": "شهادة خبرة",
+                "toWhom": "شهادة لمن يهمه الأمر"
+            }
+        }
+    },
+    "certificates": {
+        "hrManagement": "إدارة الموارد البشرية",
+        "date": "التاريخ: {date}",
+        "signature": "مدير الموارد البشرية",
+        "signatureStamp": "التوقيع والختم",
+        "basedOnRequest": "وقد أعطيت له/لها هذه الشهادة بناءً على طلبه/ها دون أدنى مسؤولية على الجامعة.",
+        "experience": {
+            "title": "شهادة خبرة",
+            "body1": "تشهد إدارة الموارد البشرية بـ {universityName} بأن السيد/ة: {employeeName}",
+            "body2": "قد عمل لدينا بوظيفة {jobTitle} اعتباراً من تاريخ {hireDate} وحتى تاريخه.",
+            "body3": "وخلال فترة عمله/ها معنا، أظهر/ت تفانياً وإخلاصاً في العمل وكان/ت مثالاً للموظف المجتهد."
+        },
+        "salary": {
+            "title": "شهادة راتب",
+            "body1": "تشهد إدارة الموارد البشرية بـ {universityName} بأن السيد/ة: {employeeName}",
+            "body2": "يعمل لدينا بوظيفة {jobTitle} بقسم {department}.",
+            "body3": "وأن راتبه الأساسي هو {amount} جنيه سوداني."
+        },
+        "toWhom": {
+            "title": "لمن يهمه الأمر",
+            "body1": "إلى من يهمه الأمر،",
+            "body2": "تشهد إدارة الموارد البشرية بـ {universityName} بأن السيد/ة: {employeeName}، هو/هي أحد موظفينا ويعمل بوظيفة {jobTitle} بقسم {department}.",
+            "body3": "وقد أعطيت له/لها هذه الشهادة بناءً على طلبه/ها لتقديمها إلى من يهمه الأمر، دون أدنى مسؤولية على الجامعة."
+        }
+    },
+    "settings": {
+        "title": "الإعدادات",
+        "tabs": {
+            "general": "عام",
+            "organization": "الهيكل التنظيمي",
+            "salary": "هيكل الرواتب",
+            "components": "بنود الرواتب",
+            "roles": "الأدوار",
+            "backup": "النسخ الاحتياطي"
+        },
+        "general": {
+            "title": "الإعدادات العامة",
+            "description": "إدارة الإعدادات العامة للتطبيق للرواتب والعلامة التجارية.",
+            "universityName": "اسم الجامعة",
+            "costOfLivingRate": "نسبة غلاء المعيشة (%)",
+            "transportationAllowance": "بدل النقل (جنيه)",
+            "housingAllowance": "بدل السكن (جنيه)",
+            "socialSecurityRate": "نسبة الضمان الاجتماعي (%)",
+            "taxRate": "نسبة الضريبة (%)",
+            "save": "حفظ التغييرات",
+            "toastSaved": "تم حفظ الإعدادات",
+            "toastDescription": "تم تحديث الإعدادات العامة."
+        },
+        "organization": {
+            "departmentsTitle": "إدارة الأقسام",
+            "departmentsDescription": "إضافة، تعديل، أو حذف الأقسام.",
+            "addDepartment": "إضافة قسم",
+            "noDepartments": "لا توجد أقسام.",
+            "jobTitlesTitle": "إدارة المسميات الوظيفية",
+            "jobTitlesDescription": "إضافة، تعديل، أو حذف المسميات الوظيفية.",
+            "addJobTitle": "إضافة مسمى",
+            "noJobTitles": "لا توجد مسميات وظيفية."
+        },
+        "salary": {
+            "title": "هيكل الرواتب",
+            "description": "تحديد وإدارة درجات وعلاوات الرواتب.",
+            "addGradeStep": "إضافة درجة/علاوة",
+            "grade": "الدرجة",
+            "step": "العلاوة"
+        },
+        "components": {
+            "title": "إدارة بنود الرواتب",
+            "description": "إضافة، تعديل، أو حذف الاستحقاقات والاستقطاعات الديناميكية.",
+            "addItem": "إضافة بند",
+            "name": "الاسم",
+            "type": "النوع",
+            "calculation": "طريقة الحساب",
+            "value": "القيمة",
+            "appliesTo": "ينطبق على",
+            "allEmployees": "جميع الموظفين",
+            "noItems": "لا توجد بنود رواتب."
+        },
+        "roles": {
+            "title": "الأدوار والصلاحيات",
+            "description": "إدارة أدوار المستخدمين ومستويات وصولهم.",
+            "addRole": "إضافة دور",
+            "roleName": "اسم الدور"
+        },
+        "backup": {
+            "title": "النسخ الاحتياطي الآلي",
+            "description": "عرض سجل النسخ الاحتياطي وبدء نسخ احتياطي يدوي.",
+            "manualBackup": "نسخ احتياطي يدوي",
+            "manualDescription": "إنشاء نسخة احتياطية من قاعدة البيانات على الفور.",
+            "backupNow": "نسخ احتياطي الآن",
+            "history": "سجل النسخ الاحتياطي",
+            "time": "وقت النسخ",
+            "status": "الحالة",
+            "message": "الرسالة",
+            "noLogs": "لا توجد سجلات نسخ احتياطي.",
+            "toastInitiated": "تم بدء النسخ الاحتياطي",
+            "toastDescription": "تم إنشاء نسخة احتياطية يدوية بنجاح."
+        },
+        "dialogs": {
+            "addDeptTitle": "إضافة قسم",
+            "editDeptTitle": "تعديل قسم",
+            "deptName": "اسم القسم",
+            "deptDescription": "الوصف (اختياري)",
+            "addJobTitleTitle": "إضافة مسمى وظيفي",
+            "editJobTitleTitle": "تعديل مسمى وظيفي",
+            "jobTitle": "المسمى الوظيفي",
+            "addSalaryGradeTitle": "إضافة درجة راتب",
+            "editSalaryGradeTitle": "تعديل درجة راتب",
+            "grade": "الدرجة",
+            "step": "العلاوة",
+            "amount": "المبلغ (جنيه)",
+            "addRoleTitle": "إضافة دور جديد",
+            "editRoleTitle": "تعديل دور",
+            "roleName": "اسم الدور",
+            "permissions": "الصلاحيات",
+            "selectPermissions": "اختر الصلاحيات لهذا الدور.",
+            "addPayrollItemTitle": "إضافة بند راتب",
+            "editPayrollItemTitle": "تعديل بند راتب",
+            "componentName": "اسم البند",
+            "componentType": "النوع",
+            "selectType": "اختر نوع",
+            "earning": "استحقاق",
+            "deduction": "استقطاع",
+            "calculationType": "طريقة الحساب",
+            "selectCalcType": "اختر طريقة حساب",
+            "fixedAmount": "مبلغ ثابت",
+            "percentageOfBasic": "نسبة من الأساسي",
+            "value": "القيمة",
+            "valueDescription": "أدخل مبلغًا ثابتًا أو نسبة مئوية.",
+            "optionalTargeting": "اختياري: طبق هذا البند على مجموعة محددة فقط. اتركه فارغًا ليطبق على جميع الموظفين.",
+            "department": "القسم",
+            "selectDepartment": "اختر قسم (اختياري)",
+            "allDepartments": "جميع الأقسام",
+            "selectJobTitle": "اختر مسمى وظيفي (اختياري)",
+            "allJobTitles": "جميع المسميات الوظيفية",
+            "deleteTitle": "هل أنت متأكد تمامًا؟",
+            "deleteDescription": "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف السجل لـ {name} بشكل دائم."
+        },
+        "permissions": {
+            "manage_employees": "إدارة الموظفين (إضافة، تعديل، حذف)",
+            "view_employees": "عرض الموظفين",
+            "manage_payroll": "تشغيل الرواتب",
+            "view_payroll": "عرض سجل الرواتب",
+            "manage_settings": "إدارة إعدادات النظام",
+            "view_reports": "عرض وتنزيل التقارير",
+            "manage_roles": "إدارة الأدوار والصلاحيات"
+        },
+        "toasts": {
+            "departmentDeleted": "تم حذف القسم",
+            "jobTitleDeleted": "تم حذف المسمى الوظيفي",
+            "salaryGradeDeleted": "تم حذف درجة الراتب",
+            "roleDeleted": "تم حذف الدور",
+            "payrollComponentDeleted": "تم حذف بند الراتب",
+            "deleted": "تم حذف \"{name}\".",
+            "departmentAdded": "تمت إضافة القسم",
+            "jobTitleAdded": "تمت إضافة المسمى الوظيفي",
+            "salaryGradeAdded": "تمت إضافة درجة الراتب",
+            "roleAdded": "تمت إضافة الدور",
+            "payrollComponentAdded": "تمت إضافة بند الراتب",
+            "departmentUpdated": "تم تحديث القسم",
+            "jobTitleUpdated": "تم تحديث المسمى الوظيفي",
+            "salaryGradeUpdated": "تم تحديث درجة الراتب",
+            "roleUpdated": "تم تحديث الدور",
+            "payrollComponentUpdated": "تم تحديث بند الراتب"
+        }
+    },
+    "users": {
+        "title": "إدارة المستخدمين",
+        "addUser": "إضافة مستخدم",
+        "manageTitle": "مستخدمو النظام",
+        "manageDescription": "عرض وإدارة مستخدمي النظام وأدوارهم.",
+        "searchPlaceholder": "ابحث عن المستخدمين بالاسم أو البريد الإلكتروني...",
+        "table": {
+            "username": "اسم المستخدم",
+            "email": "البريد الإلكتروني",
+            "role": "الدور"
+        },
+        "noUsers": "لا يوجد مستخدمين.",
+        "noRole": "لم يتم تعيين دور",
+        "actions": {
+            "label": "الإجراءات",
+            "assignRole": "تعيين دور",
+            "deleteUser": "حذف المستخدم"
+        },
+        "dialogs": {
+            "addTitle": "إضافة مستخدم جديد",
+            "addDescription": "إنشاء حساب مستخدم جديد وتعيين دور له.",
+            "editTitle": "تعيين دور",
+            "editDescription": "اختر دورًا جديدًا لـ {username}.",
+            "deleteTitle": "هل أنت متأكد من حذف هذا المستخدم؟",
+            "deleteDescription": "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف حساب المستخدم {username} بشكل دائم."
+        },
+        "form": {
+            "username": "اسم المستخدم (اختياري)",
+            "password": "كلمة المرور",
+            "role": "الدور",
+            "assignRole": "تعيين دور",
+            "save": "حفظ التغييرات",
+            "createUser": "إنشاء مستخدم",
+            "creating": "جاري الإنشاء..."
+        },
+        "toasts": {
+            "userDeleted": "تم حذف المستخدم",
+            "userDeletedDescription": "تم حذف المستخدم {username} بشكل دائم.",
+            "roleUpdated": "تم تحديث دور المستخدم",
+            "roleUpdatedDescription": "تم تحديث دور {username} بنجاح.",
+            "userCreated": "تم إنشاء المستخدم",
+            "userCreatedDescription": "تم إنشاء حساب لـ {email} بنجاح.",
+            "creationFailed": "فشل إنشاء المستخدم"
+        }
+    },
+    "authErrors": {
+        "invalid-email": "الرجاء إدخال عنوان بريد إلكتروني صالح.",
+        "user-disabled": "تم تعطيل حساب المستخدم هذا.",
+        "user-not-found": "بريد إلكتروني أو كلمة مرور غير صالحة.",
+        "wrong-password": "بريد إلكتروني أو كلمة مرور غير صالحة.",
+        "invalid-credential": "بريد إلكتروني أو كلمة مرور غير صالحة.",
+        "email-already-in-use": "يوجد حساب بالفعل بهذا البريد الإلكتروني.",
+        "weak-password": "كلمة المرور ضعيفة جدًا. الرجاء استخدام كلمة مرور أقوى.",
+        "default": "حدث خطأ غير متوقع. الرجاء المحاولة مرة أخرى."
+    },
+    "passwordReset": {
+        "emailSent": "تم إرسال بريد إعادة تعيين كلمة المرور",
+        "emailSentDescription": "يرجى التحقق من بريدك الوارد للحصول على إرشادات لإعادة تعيين كلمة المرور الخاصة بك.",
+        "failed": "فشلت إعادة تعيين كلمة المرور"
+    },
+    "signIn": {
+        "failed": "فشل تسجيل الدخول"
+    },
+    "sidebar": {
+        "administrator": "مدير",
+        "changeLanguage": "تغيير اللغة"
+    }
+};
+
+export default dictionary;
