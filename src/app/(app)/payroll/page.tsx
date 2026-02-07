@@ -13,8 +13,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useRouter } from "next/navigation";
+import { Separator } from "@/components/ui/separator";
+
+
+const SummaryRow = ({ label, value, isTotal = false }: { label: string; value: number | undefined; isTotal?: boolean }) => (
+    <div className={`flex justify-between items-center py-1.5 ${isTotal ? 'text-base font-semibold border-t mt-2 pt-2' : 'text-sm'}`}>
+        <span className="text-muted-foreground">{label}</span>
+        <span>{(value || 0).toLocaleString()} SDG</span>
+    </div>
+);
+
 
 export default function PayrollPage() {
   const firestore = useFirestore();
@@ -61,7 +70,7 @@ export default function PayrollPage() {
     let nextPayrollDate = "N/A";
     if(lastPayrollRun) {
         const lastDate = lastPayrollRun.paymentDate.toDate ? lastPayrollRun.paymentDate.toDate() : new Date(lastPayrollRun.paymentDate);
-        const nextDate = new Date(lastDate.getFullYear(), lastDate.getMonth() + 1, lastDate.getDate());
+        const nextDate = new Date(lastDate.getFullYear(), lastDate.getMonth() + 1, 28);
         nextPayrollDate = format(nextDate, "MMMM dd, yyyy");
     } else {
         const today = new Date();
@@ -73,9 +82,9 @@ export default function PayrollPage() {
       id: run.id,
       period: format(run.paymentDate.toDate ? run.paymentDate.toDate() : new Date(run.paymentDate), "MMMM yyyy"),
       runDate: format(run.paymentDate.toDate ? run.paymentDate.toDate() : new Date(run.paymentDate), "yyyy-MM-dd"),
-      grossSalary: run.grossSalary.toLocaleString(),
-      deductions: run.deductions.toLocaleString(),
-      netSalary: run.netSalary.toLocaleString(),
+      grossSalary: (run.totalGrossSalary || 0).toLocaleString(),
+      deductions: (Object.values(run.totalDeductions || {}).reduce((a: number, b: any) => a + b, 0)).toLocaleString(),
+      netSalary: (run.totalNetSalary || 0).toLocaleString(),
       status: "Paid"
     }));
 
@@ -84,6 +93,8 @@ export default function PayrollPage() {
   }, [payrollRunsData]);
 
   const lastPayrollPeriod = lastPayrollRun ? format(lastPayrollRun.paymentDate.toDate ? lastPayrollRun.paymentDate.toDate() : new Date(lastPayrollRun.paymentDate), "MMMM yyyy") : "N/A";
+  const lastRunTotalDeductions = lastPayrollRun ? Object.values(lastPayrollRun.totalDeductions || {}).reduce((a: number, b: any) => a + b, 0) : 0;
+
 
   const handleRunPayroll = async () => {
     setIsPayrollRunning(true);
@@ -102,7 +113,6 @@ export default function PayrollPage() {
     };
 
     try {
-        // Create a new payroll run document first to get an ID
         const newRunRef = doc(collection(firestore, 'payroll_runs'));
         const payrollRunId = newRunRef.id;
         const paymentDate = new Date();
@@ -119,11 +129,11 @@ export default function PayrollPage() {
         const attendanceSnapshot = await getDocs(attendanceQuery);
         const monthAttendances = attendanceSnapshot.docs.map(d => d.data());
 
-        let totalRunGrossSalary = 0;
-        let totalRunDeductions = 0;
-        let totalRunNetSalary = 0;
         let totalRunBasicSalary = 0;
-        let totalRunAllowances = 0;
+        const totalRunEarnings = { costOfLiving: 0, transportation: 0, housing: 0, natureOfWork: 0, clothing: 0, books: 0, infection: 0, special: 0 };
+        const totalRunDeductions = { socialSecurity: 0, tax: 0, advances: 0, absences: 0 };
+        let totalRunGrossSalary = 0;
+        let totalRunNetSalary = 0;
 
         const activeEmployees = employeesData.filter(e => e.status === 'Active');
         const batch = writeBatch(firestore);
@@ -135,7 +145,6 @@ export default function PayrollPage() {
             const jobTitle = jobTitlesData.find(j => j.id === emp.jobTitleId);
             const jobAllowances = jobTitle?.allowances || {};
             
-            // Earnings
             const basicSalary = salaryGrade.amount;
             const earnings = {
                 costOfLiving: basicSalary * ((effectiveSettings.costOfLivingRate || 0) / 100),
@@ -150,9 +159,8 @@ export default function PayrollPage() {
             const totalEarnings = Object.values(earnings).reduce((sum, val) => sum + (val || 0), 0);
             const grossSalary = basicSalary + totalEarnings;
             
-            // Deductions
-            const dailySalary = basicSalary / 30; // Simplified daily rate
-            const absences = monthAttendances.filter(att => att.employeeId === emp.id && att.status === 'Absent').length;
+            const dailySalary = basicSalary / 30;
+            const absencesCount = monthAttendances.filter(att => att.employeeId === emp.id && att.status === 'Absent').length;
             const employeeAdvances = (advancesData || []).filter(adv => adv.employeeId === emp.id);
             const advancesTotal = employeeAdvances.reduce((sum, adv) => sum + adv.amount, 0);
             
@@ -160,12 +168,11 @@ export default function PayrollPage() {
                 socialSecurity: grossSalary * ((effectiveSettings.socialSecurityRate || 0) / 100),
                 tax: grossSalary * ((effectiveSettings.taxRate || 0) / 100),
                 advances: advancesTotal,
-                absences: absences * dailySalary,
+                absences: absencesCount * dailySalary,
             };
             const totalDeductions = Object.values(deductions).reduce((sum, val) => sum + (val || 0), 0);
             const netSalary = grossSalary - totalDeductions;
             
-            // Create payroll slip
             const slipRef = doc(collection(firestore, "payroll_slips"));
             batch.set(slipRef, {
                 id: slipRef.id,
@@ -181,30 +188,27 @@ export default function PayrollPage() {
                 netSalary,
             });
 
-            // Update totals for the run
-            totalRunGrossSalary += grossSalary;
-            totalRunDeductions += totalDeductions;
-            totalRunNetSalary += netSalary;
             totalRunBasicSalary += basicSalary;
-            totalRunAllowances += totalEarnings;
+            Object.keys(totalRunEarnings).forEach(key => { (totalRunEarnings as any)[key] += (earnings as any)[key] || 0; });
+            Object.keys(totalRunDeductions).forEach(key => { (totalRunDeductions as any)[key] += (deductions as any)[key] || 0; });
+            totalRunGrossSalary += grossSalary;
+            totalRunNetSalary += netSalary;
 
-            // Mark advances as repaid
             employeeAdvances.forEach(adv => {
                 const advRef = doc(firestore, 'advances', adv.id);
                 batch.update(advRef, { status: 'Repaid' });
             });
         }
         
-        // Set the main payroll run document
         batch.set(newRunRef, {
             id: payrollRunId,
             paymentDate,
-            grossSalary: totalRunGrossSalary,
-            deductions: totalRunDeductions,
-            netSalary: totalRunNetSalary,
             employeeCount: activeEmployees.length,
             totalBasicSalary: totalRunBasicSalary,
-            totalAllowances: totalRunAllowances,
+            totalEarnings: totalRunEarnings,
+            totalGrossSalary: totalRunGrossSalary,
+            totalDeductions: totalRunDeductions,
+            totalNetSalary: totalRunNetSalary,
         });
 
         await batch.commit();
@@ -228,82 +232,79 @@ export default function PayrollPage() {
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
       <PageHeader title="Payroll">
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button disabled={isLoading || isPayrollRunning}>
-              {isPayrollRunning ? <><Skeleton className="h-4 w-4 mr-2 animate-spin rounded-full" /> Running...</> : <><PlusCircle className="mr-2 h-4 w-4" /> Run New Payroll</>}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Are you sure you want to run payroll?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This will calculate and finalize the payroll for all active employees for the current period, automatically accounting for allowances, deductions, absences, and advances. This action cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleRunPayroll}>Continue</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <div className="flex items-center gap-4">
+            <p className="text-sm text-muted-foreground">Next Run: {isLoading ? <Skeleton className="h-4 w-24 inline-block"/> : nextPayrollDate}</p>
+            <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button disabled={isLoading || isPayrollRunning}>
+                {isPayrollRunning ? <><Skeleton className="h-4 w-4 mr-2 animate-spin rounded-full" /> Running...</> : <><PlusCircle className="mr-2 h-4 w-4" /> Run New Payroll</>}
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure you want to run payroll?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This will calculate and finalize the payroll for all active employees for the current period, automatically accounting for allowances, deductions, absences, and advances. This action cannot be undone.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleRunPayroll}>Continue</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+            </AlertDialog>
+        </div>
       </PageHeader>
-       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Last Basic Salary</CardDescription>
-            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">SDG {(lastPayrollRun?.totalBasicSalary || 0).toLocaleString()}</CardTitle>}
-          </CardHeader>
-          <CardContent>
-             {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Last Total Allowances</CardDescription>
-            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">SDG {(lastPayrollRun?.totalAllowances || 0).toLocaleString()}</CardTitle>}
-          </CardHeader>
-          <CardContent>
-             {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
-          </CardContent>
-        </Card>
-         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Last Gross Salary</CardDescription>
-            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">SDG {(lastPayrollRun?.grossSalary || 0).toLocaleString()}</CardTitle>}
-          </CardHeader>
-          <CardContent>
-             {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Last Total Deductions</CardDescription>
-            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">SDG {(lastPayrollRun?.deductions || 0).toLocaleString()}</CardTitle>}
-          </CardHeader>
-          <CardContent>
-             {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Last Net Salary</CardDescription>
-            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">SDG {(lastPayrollRun?.netSalary || 0).toLocaleString()}</CardTitle>}
-          </CardHeader>
-          <CardContent>
-             {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Next Payroll Date</CardDescription>
-             {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">{nextPayrollDate}</CardTitle>}
-          </CardHeader>
-          <CardContent>
-            <div className="text-xs text-muted-foreground">Scheduled run</div>
-          </CardContent>
-        </Card>
-      </div>
+
+       {isLoading ? <Skeleton className="h-64 w-full" /> : lastPayrollRun ? (
+            <Card>
+                <CardHeader>
+                    <CardTitle>Summary for {lastPayrollPeriod}</CardTitle>
+                    <CardDescription>Detailed breakdown of the last completed payroll run for {lastPayrollRun.employeeCount} employees.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-4">
+                        <div className="space-y-1">
+                            <h4 className="font-semibold text-lg mb-2">Earnings</h4>
+                            <SummaryRow label="Basic Salary" value={lastPayrollRun.totalBasicSalary} />
+                            <SummaryRow label="Cost of Living" value={lastPayrollRun.totalEarnings?.costOfLiving} />
+                            <SummaryRow label="Transportation" value={lastPayrollRun.totalEarnings?.transportation} />
+                            <SummaryRow label="Housing" value={lastPayrollRun.totalEarnings?.housing} />
+                            <SummaryRow label="Nature of Work" value={lastPayrollRun.totalEarnings?.natureOfWork} />
+                            <SummaryRow label="Clothing" value={lastPayrollRun.totalEarnings?.clothing} />
+                            <SummaryRow label="Books" value={lastPayrollRun.totalEarnings?.books} />
+                            <SummaryRow label="Infection" value={lastPayrollRun.totalEarnings?.infection} />
+                            <SummaryRow label="Special" value={lastPayrollRun.totalEarnings?.special} />
+                             <SummaryRow label="Total Gross Salary" value={lastPayrollRun.totalGrossSalary} isTotal />
+                        </div>
+                        <div className="space-y-1">
+                            <h4 className="font-semibold text-lg mb-2">Deductions</h4>
+                            <SummaryRow label="Social Security" value={lastPayrollRun.totalDeductions?.socialSecurity} />
+                            <SummaryRow label="Tax" value={lastPayrollRun.totalDeductions?.tax} />
+                            <SummaryRow label="Absences" value={lastPayrollRun.totalDeductions?.absences} />
+                            <SummaryRow label="Advances" value={lastPayrollRun.totalDeductions?.advances} />
+                            <SummaryRow label="Total Deductions" value={lastRunTotalDeductions} isTotal />
+                        </div>
+                        <div className="space-y-1 md:pl-4">
+                             <h4 className="font-semibold text-lg mb-2">Final Summary</h4>
+                             <SummaryRow label="Total Gross Salary" value={lastPayrollRun.totalGrossSalary} />
+                             <SummaryRow label="Total Deductions" value={lastRunTotalDeductions} />
+                             <div className="!mt-4">
+                                <SummaryRow label="Total Net Salary" value={lastPayrollRun.totalNetSalary} isTotal />
+                             </div>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+       ) : (
+            <Card className="flex items-center justify-center h-48">
+                <CardContent className="pt-6 text-center">
+                    <p className="text-muted-foreground">No payroll has been run yet.</p>
+                    <p className="text-sm text-muted-foreground">Click "Run New Payroll" to start.</p>
+                </CardContent>
+            </Card>
+       )}
+
       <Card>
         <CardHeader>
           <CardTitle>Payroll History</CardTitle>
@@ -367,3 +368,5 @@ export default function PayrollPage() {
     </div>
   );
 }
+
+    
