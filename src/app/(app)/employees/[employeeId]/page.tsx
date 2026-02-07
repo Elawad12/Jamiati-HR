@@ -48,7 +48,16 @@ export default function EmployeeProfilePage({ params }: { params: { employeeId: 
 
     const department = departmentsData.find(d => d.id === employeeData.departmentId);
     const jobTitle = jobTitlesData.find(j => j.id === employeeData.jobTitleId);
-    const salaryGrade = salaryGradesData.find(sg => sg.id === employeeData.salaryGradeId);
+    
+    let salaryString = "N/A";
+    if (employeeData.basicSalary && employeeData.basicSalary > 0) {
+        salaryString = `SDG ${employeeData.basicSalary.toLocaleString()} (مخصص)`;
+    } else {
+        const salaryGrade = salaryGradesData.find(sg => sg.id === employeeData.salaryGradeId);
+        if (salaryGrade) {
+            salaryString = `Grade ${salaryGrade.grade}, Step ${salaryGrade.step} (SDG ${salaryGrade.amount.toLocaleString()})`;
+        }
+    }
     
     const avatarIndex = employeeData.id ? (employeeData.id.charCodeAt(employeeData.id.length - 1) % 5) + 1 : 1;
     const avatarId = `emp-avatar-${avatarIndex}`;
@@ -61,7 +70,7 @@ export default function EmployeeProfilePage({ params }: { params: { employeeId: 
       jobTitle: jobTitle?.title || "N/A",
       hireDate: employeeData.hireDate?.toDate ? format(employeeData.hireDate.toDate(), "PPP") : "N/A",
       dateOfBirth: employeeData.dateOfBirth?.toDate ? format(employeeData.dateOfBirth.toDate(), "PPP") : "N/A",
-      salary: salaryGrade ? `Grade ${salaryGrade.grade}, Step ${salaryGrade.step} (SDG ${salaryGrade.amount.toLocaleString()})` : "N/A",
+      salary: salaryString,
       status: employeeData.status || 'Active',
       avatarUrl: avatarPlaceholder?.imageUrl,
       avatarHint: avatarPlaceholder?.imageHint,
@@ -304,3 +313,5 @@ export default function EmployeeProfilePage({ params }: { params: { employeeId: 
     </div>
   );
 }
+
+    

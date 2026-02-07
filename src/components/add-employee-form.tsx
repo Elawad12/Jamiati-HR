@@ -19,6 +19,8 @@ import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
 import { Separator } from './ui/separator';
+import { RadioGroup, RadioGroupItem } from './ui/radio-group';
+import { Label } from './ui/label';
 
 const formSchema = z.object({
   firstName: z.string().min(1, { message: 'First name is required.' }),
@@ -35,7 +37,24 @@ const formSchema = z.object({
   departmentId: z.string({ required_error: 'Please select a department.' }),
   jobTitleId: z.string({ required_error: 'Please select a job title.' }),
   hireDate: z.date({ required_error: 'A hire date is required.' }),
-  salaryGradeId: z.string({ required_error: 'Please select a salary grade.' }),
+  salaryMethod: z.enum(['grade', 'custom']),
+  salaryGradeId: z.string().optional(),
+  basicSalary: z.coerce.number().positive().optional(),
+}).superRefine((data, ctx) => {
+    if (data.salaryMethod === 'grade' && !data.salaryGradeId) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['salaryGradeId'],
+            message: "A salary grade is required when using the standard method.",
+        });
+    }
+    if (data.salaryMethod === 'custom' && (!data.basicSalary || data.basicSalary <= 0)) {
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['basicSalary'],
+            message: "A positive custom salary amount is required.",
+        });
+    }
 });
 
 const jobTypes = ['Academic', 'Administrative', 'Technical', 'Laborer', 'Guard', 'Skilled Laborer', 'Engineer', 'Technician'];
@@ -63,13 +82,25 @@ export function AddEmployeeForm({ departments, jobTitles, salaryGrades, onSucces
       nationalId: '',
       qualification: '',
       address: '',
+      salaryMethod: 'grade',
     },
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
+    const employeeData: Partial<z.infer<typeof formSchema>> = { ...values };
+    
+    if (employeeData.salaryMethod === 'grade') {
+        delete employeeData.basicSalary;
+    } else {
+        delete employeeData.salaryGradeId;
+    }
+    delete employeeData.salaryMethod;
+
+
     const employeesCollection = collection(firestore, 'employees');
-    const employeeData = { ...values, status: 'Active' };
-    addDocumentNonBlocking(employeesCollection, employeeData)
+    const finalData = { ...employeeData, status: 'Active' };
+
+    addDocumentNonBlocking(employeesCollection, finalData)
       .then(() => {
         toast({
           title: 'Employee Added',
@@ -82,6 +113,8 @@ export function AddEmployeeForm({ departments, jobTitles, salaryGrades, onSucces
         console.error(err);
       });
   }
+
+  const salaryMethod = form.watch('salaryMethod');
 
   // Group salary grades by grade number for the select list
   const groupedSalaryGrades = React.useMemo(() => {
@@ -128,18 +161,43 @@ export function AddEmployeeForm({ departments, jobTitles, salaryGrades, onSucces
         </div>
 
         <div>
-            <h3 className="text-lg font-medium">Job Information</h3>
+            <h3 className="text-lg font-medium">Job & Salary Information</h3>
             <Separator className="my-2" />
             <div className="grid grid-cols-2 gap-4 mt-4">
                 <FormField control={form.control} name="jobType" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>Job Type</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a job type" /></SelectTrigger></FormControl><SelectContent>{jobTypes.map((type) => (<SelectItem key={type} value={type}>{type}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="departmentId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>Department</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a department" /></SelectTrigger></FormControl><SelectContent>{departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="jobTitleId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>Job Title</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a job title" /></SelectTrigger></FormControl><SelectContent>{jobTitles.map((job) => (<SelectItem key={job.id} value={job.id}>{job.title}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="hireDate" render={({ field }) => (<FormItem className="flex flex-col col-span-2 sm:col-span-1"><FormLabel>Hire Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal',!field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date('1900-01-01')} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="salaryGradeId" render={({ field }) => (<FormItem className="col-span-2"><FormLabel>Salary Grade & Step</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a salary grade and step" /></SelectTrigger></FormControl><SelectContent>
-                    {Object.keys(groupedSalaryGrades).sort((a,b) => parseInt(a) - parseInt(b)).map(grade => (
-                        <React.Fragment key={`grade-group-${grade}`}><p className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Grade {grade}</p>{groupedSalaryGrades[parseInt(grade)].map(sg => (<SelectItem key={sg.id} value={sg.id}>Step {sg.step} - SDG {sg.amount.toLocaleString()}</SelectItem>))}</React.Fragment>
-                    ))}
-                </SelectContent></Select><FormMessage /></FormItem>)} />
+                
+                <FormField control={form.control} name="salaryMethod" render={({ field }) => (
+                    <FormItem className="col-span-2 space-y-3">
+                        <FormLabel>طريقة تحديد الراتب</FormLabel>
+                        <FormControl>
+                            <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex gap-4">
+                                <FormItem className="flex items-center space-x-2 space-x-reverse">
+                                    <FormControl><RadioGroupItem value="grade" id="grade" /></FormControl>
+                                    <Label htmlFor="grade">درجة قياسية</Label>
+                                </FormItem>
+                                <FormItem className="flex items-center space-x-2 space-x-reverse">
+                                    <FormControl><RadioGroupItem value="custom" id="custom" /></FormControl>
+                                    <Label htmlFor="custom">مبلغ مخصص</Label>
+                                </FormItem>
+                            </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+
+                {salaryMethod === 'grade' ? (
+                  <FormField control={form.control} name="salaryGradeId" render={({ field }) => (<FormItem className="col-span-2"><FormLabel>Salary Grade & Step</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a salary grade and step" /></SelectTrigger></FormControl><SelectContent>
+                      {Object.keys(groupedSalaryGrades).sort((a,b) => parseInt(a) - parseInt(b)).map(grade => (
+                          <React.Fragment key={`grade-group-${grade}`}><p className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Grade {grade}</p>{groupedSalaryGrades[parseInt(grade)].map(sg => (<SelectItem key={sg.id} value={sg.id}>Step {sg.step} - SDG {sg.amount.toLocaleString()}</SelectItem>))}</React.Fragment>
+                      ))}
+                  </SelectContent></Select><FormMessage /></FormItem>)} />
+                ) : (
+                  <FormField control={form.control} name="basicSalary" render={({ field }) => (<FormItem className="col-span-2"><FormLabel>Custom Basic Salary (SDG)</FormLabel><FormControl><Input type="number" placeholder="e.g. 50000" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                )}
+
             </div>
         </div>
 
@@ -148,3 +206,5 @@ export function AddEmployeeForm({ departments, jobTitles, salaryGrades, onSucces
     </Form>
   );
 }
+
+    

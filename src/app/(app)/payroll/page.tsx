@@ -140,13 +140,20 @@ export default function PayrollPage() {
         const batch = writeBatch(firestore);
 
         for (const emp of activeEmployees) {
-            const salaryGrade = salaryGradesData.find(g => g.id === emp.salaryGradeId);
-            if (!salaryGrade) continue;
-
+            let basicSalary = 0;
+            if (emp.basicSalary && emp.basicSalary > 0) {
+                basicSalary = emp.basicSalary;
+            } else {
+                const salaryGrade = salaryGradesData.find(g => g.id === emp.salaryGradeId);
+                if (!salaryGrade) {
+                    console.warn(`Employee ${emp.id} has no custom salary and no valid salary grade. Skipping.`);
+                    continue;
+                }
+                basicSalary = salaryGrade.amount;
+            }
+            
             const jobTitle = jobTitlesData.find(j => j.id === emp.jobTitleId);
             const jobAllowances = jobTitle?.allowances || {};
-            
-            const basicSalary = salaryGrade.amount;
             
             const earnings: { [key: string]: number } = {
                 costOfLiving: basicSalary * ((effectiveSettings.costOfLivingRate || 0) / 100),
@@ -388,3 +395,5 @@ export default function PayrollPage() {
     </div>
   );
 }
+
+    

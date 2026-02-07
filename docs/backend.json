@@ -81,7 +81,11 @@
         },
         "salaryGradeId": {
           "type": "string",
-          "description": "Reference to SalaryGrade. (Relationship: SalaryGrade 1:N Employee)"
+          "description": "Reference to SalaryGrade. (Relationship: SalaryGrade 1:N Employee). Optional if a custom basic salary is provided."
+        },
+        "basicSalary": {
+          "type": "number",
+          "description": "A custom basic salary for the employee, which overrides the salary grade structure."
         },
         "status": {
           "type": "string",
@@ -100,7 +104,6 @@
         "departmentId",
         "jobTitleId",
         "hireDate",
-        "salaryGradeId",
         "dateOfBirth",
         "nationalId",
         "qualification",
@@ -858,3 +861,5 @@
     "reasoning": "The Firestore data structure has been updated to support a more detailed payroll system. The 'Payroll' entity was renamed to 'PayrollRun' for clarity. New entities 'PayrollSlip' and 'Advance' have been introduced to store detailed payroll calculations per employee and to manage salary advances, respectively. The 'JobTitle' entity now includes an 'allowances' object for role-specific benefits. The 'GeneralSettings' entity was updated to include configurable rates for general allowances and deductions, replacing the single 'deductionRate' with more specific fields like 'socialSecurityRate' and 'taxRate'. A new 'PayrollComponent' entity was added to allow dynamic creation of earnings and deductions. The firestore structure reflects these new collections and renames, ensuring a scalable and organized database schema for the enhanced HR system.\n"
   }
 }
+
+    
