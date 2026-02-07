@@ -6,8 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { Bar, BarChart, Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase, useDoc } from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDictionary } from "@/components/dictionary-provider";
@@ -34,9 +34,17 @@ export default function DashboardPage() {
   const lang = params.lang as Locale;
   const dict = useDictionary();
   const firestore = useFirestore();
-  const currentYear = new Date().getFullYear();
+
+  const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
+  const { data: settingsData, isLoading: settingsLoading } = useDoc<any>(settingsDocRef);
+
+  const currentYear = settingsData?.currentFiscalYear || new Date().getFullYear();
   const [selectedYear, setSelectedYear] = React.useState(currentYear);
   const years = Array.from({ length: 10 }, (_, i) => currentYear - i);
+
+  React.useEffect(() => {
+    setSelectedYear(currentYear);
+  }, [currentYear]);
 
   const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
   const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
@@ -47,7 +55,7 @@ export default function DashboardPage() {
   const payrollRunsQuery = useMemoFirebase(() => collection(firestore, 'payroll_runs'), [firestore]);
   const { data: payrollRunsData, isLoading: payrollsLoading } = useCollection<any>(payrollRunsQuery);
   
-  const isLoading = employeesLoading || departmentsLoading || payrollsLoading;
+  const isLoading = employeesLoading || departmentsLoading || payrollsLoading || settingsLoading;
 
   chartConfig.employees.label = dict.dashboard.employeesChartLabel;
   chartConfig.salary.label = dict.dashboard.salaryChartLabel;

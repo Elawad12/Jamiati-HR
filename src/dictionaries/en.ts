@@ -394,6 +394,9 @@ const dictionary = {
             "title": "General Settings",
             "description": "Manage global application settings for payroll and branding.",
             "universityName": "University Name",
+            "universityLogo": "University Logo URL",
+            "logoDescription": "Enter the full URL of the university logo image.",
+            "currentFiscalYear": "Current Fiscal Year",
             "costOfLivingRate": "Cost of Living Rate (%)",
             "transportationAllowance": "Transportation Allowance (SDG)",
             "housingAllowance": "Housing Allowance (SDG)",
@@ -604,3 +607,5 @@ const dictionary = {
 };
 
 export default dictionary;
+
+    

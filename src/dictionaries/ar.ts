@@ -394,6 +394,9 @@ const dictionary = {
             "title": "الإعدادات العامة",
             "description": "إدارة الإعدادات العامة للتطبيق للرواتب والعلامة التجارية.",
             "universityName": "اسم الجامعة",
+            "universityLogo": "رابط شعار الجامعة",
+            "logoDescription": "أدخل الرابط الكامل لصورة شعار الجامعة.",
+            "currentFiscalYear": "السنة المالية الحالية",
             "costOfLivingRate": "نسبة غلاء المعيشة (%)",
             "transportationAllowance": "بدل النقل (جنيه)",
             "housingAllowance": "بدل السكن (جنيه)",
@@ -604,3 +607,5 @@ const dictionary = {
 };
 
 export default dictionary;
+
+    

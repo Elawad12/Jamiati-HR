@@ -55,6 +55,8 @@ import { useParams } from "next/navigation";
 
 const generalSettingsSchema = z.object({
     universityName: z.string().min(1, "University name is required."),
+    logoUrl: z.string().url({ message: "Please enter a valid URL." }).optional().or(z.literal('')),
+    currentFiscalYear: z.coerce.number().int().min(2000).max(2100).optional(),
     costOfLivingRate: z.coerce.number().min(0, "Rate cannot be negative."),
     transportationAllowance: z.coerce.number().min(0, "Allowance cannot be negative."),
     housingAllowance: z.coerce.number().min(0, "Allowance cannot be negative."),
@@ -155,6 +157,8 @@ export default function SettingsPage() {
     resolver: zodResolver(generalSettingsSchema),
     defaultValues: {
         universityName: 'Jamiati University',
+        logoUrl: '',
+        currentFiscalYear: new Date().getFullYear(),
         costOfLivingRate: 0,
         transportationAllowance: 0,
         housingAllowance: 0,
@@ -334,10 +338,22 @@ export default function SettingsPage() {
                 {settingsLoading ? <Skeleton className="h-48 w-full" /> : (
                   <Form {...generalSettingsForm}>
                     <form onSubmit={generalSettingsForm.handleSubmit(onSaveGeneralSettings)} className="space-y-6">
-                       <FormField control={generalSettingsForm.control} name="universityName" render={({ field }) => (
-                          <FormItem><FormLabel>{dict.settings.general.universityName}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                       )}/>
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <FormField control={generalSettingsForm.control} name="universityName" render={({ field }) => (
+                            <FormItem><FormLabel>{dict.settings.general.universityName}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                          )}/>
+                          <FormField control={generalSettingsForm.control} name="logoUrl" render={({ field }) => (
+                              <FormItem>
+                                  <FormLabel>{dict.settings.general.universityLogo}</FormLabel>
+                                  <FormControl><Input {...field} placeholder="https://example.com/logo.png" /></FormControl>
+                                  <FormDescription>{dict.settings.general.logoDescription}</FormDescription>
+                                  <FormMessage />
+                              </FormItem>
+                          )}/>
+                       </div>
+                       <Separator />
+                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                           <FormField control={generalSettingsForm.control} name="currentFiscalYear" render={({ field }) => (<FormItem><FormLabel>{dict.settings.general.currentFiscalYear}</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
                            <FormField control={generalSettingsForm.control} name="costOfLivingRate" render={({ field }) => (<FormItem><FormLabel>{dict.settings.general.costOfLivingRate}</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
                            <FormField control={generalSettingsForm.control} name="transportationAllowance" render={({ field }) => (<FormItem><FormLabel>{dict.settings.general.transportationAllowance}</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
                            <FormField control={generalSettingsForm.control} name="housingAllowance" render={({ field }) => (<FormItem><FormLabel>{dict.settings.general.housingAllowance}</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)}/>
@@ -490,3 +506,5 @@ export default function SettingsPage() {
     </>
   );
 }
+
+    
