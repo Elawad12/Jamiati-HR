@@ -30,12 +30,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useUser, useAuth, useFirestore } from "@/firebase";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { useEffect } from "react";
 import { signOut } from "firebase/auth";
 import { collection, doc, getDocs, writeBatch } from "firebase/firestore";
 import { useDictionary } from "@/components/dictionary-provider";
 import LanguageSwitcher from "@/components/language-switcher";
+import { Locale } from "@/i18n-config";
 
 
 const defaultRoles = [
@@ -61,6 +62,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+  const params = useParams();
+  const lang = params.lang as Locale;
   const dict = useDictionary();
 
   const navItems = [
@@ -76,9 +79,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isUserLoading && !user) {
-      router.push('/login');
+      router.push(`/${lang}/login`);
     }
-  }, [isUserLoading, user, router]);
+  }, [isUserLoading, user, router, lang]);
 
   // Seed initial roles if they don't exist
   useEffect(() => {
@@ -108,7 +111,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const handleLogout = async () => {
     try {
       await signOut(auth);
-      router.push('/login');
+      router.push(`/${lang}/login`);
     } catch (error) {
       console.error("Error signing out: ", error);
     }

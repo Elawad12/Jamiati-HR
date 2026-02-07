@@ -18,10 +18,10 @@ export default function LanguageSwitcher() {
   const dict = useDictionary();
 
   const redirectedPathName = (locale: Locale) => {
-    if (!pathName) return '/'
-    const segments = pathName.split('/')
-    segments[1] = locale
-    return segments.join('/')
+    if (!pathName) return `/${locale}`
+    // The pathName from `next/navigation` does not include the locale.
+    // So we just need to prepend the new locale.
+    return `/${locale}${pathName}`
   }
 
   return (
