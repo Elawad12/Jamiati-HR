@@ -39,7 +39,28 @@ export default function DashboardPage() {
   
   const isLoading = employeesLoading || departmentsLoading || payrollsLoading;
 
-  const totalEmployees = React.useMemo(() => employeesData?.length || 0, [employeesData]);
+  const { totalEmployees, activeEmployees, inactiveEmployees } = React.useMemo(() => {
+    if (!employeesData) {
+      return { totalEmployees: 0, activeEmployees: 0, inactiveEmployees: 0 };
+    }
+    const counts = employeesData.reduce(
+      (acc, emp) => {
+        if (emp.status === "Inactive") {
+          acc.inactive++;
+        } else {
+          acc.active++;
+        }
+        return acc;
+      },
+      { active: 0, inactive: 0 }
+    );
+    return { 
+        totalEmployees: employeesData.length,
+        activeEmployees: counts.active, 
+        inactiveEmployees: counts.inactive 
+    };
+  }, [employeesData]);
+
   const totalDepartments = React.useMemo(() => departmentsData?.length || 0, [departmentsData]);
 
   const { totalPayroll, salaryTrendData } = React.useMemo(() => {
@@ -47,13 +68,17 @@ export default function DashboardPage() {
       return { totalPayroll: 0, salaryTrendData: [] };
     }
 
-    const sortedPayrolls = [...payrollsData].sort((a, b) => new Date(a.paymentDate).getTime() - new Date(b.paymentDate).getTime());
+    const sortedPayrolls = [...payrollsData].sort((a, b) => {
+        const dateA = a.paymentDate?.toDate ? a.paymentDate.toDate() : new Date(a.paymentDate);
+        const dateB = b.paymentDate?.toDate ? b.paymentDate.toDate() : new Date(b.paymentDate);
+        return dateA.getTime() - dateB.getTime();
+    });
     
     const latestPayroll = sortedPayrolls.length > 0 ? sortedPayrolls[sortedPayrolls.length - 1] : null;
     const totalPayroll = latestPayroll?.netSalary || 0;
 
     const salaryTrendData = sortedPayrolls.slice(-6).map(p => ({
-        month: new Date(p.paymentDate).toLocaleString('default', { month: 'short' }),
+        month: (p.paymentDate?.toDate ? p.paymentDate.toDate() : new Date(p.paymentDate)).toLocaleString('default', { month: 'short' }),
         salary: p.netSalary,
     }));
     
@@ -99,7 +124,7 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             {isLoading ? <Skeleton className="h-8 w-1/2" /> : <div className="text-2xl font-bold">{totalEmployees}</div>}
-            <p className="text-xs text-muted-foreground">&nbsp;</p>
+            {isLoading ? <Skeleton className="mt-1 h-4 w-3/4" /> : <p className="text-xs text-muted-foreground">{activeEmployees} Active / {inactiveEmployees} Inactive</p>}
           </CardContent>
         </Card>
         <Card>
