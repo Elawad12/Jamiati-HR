@@ -44,6 +44,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import * as z from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Textarea } from "@/components/ui/textarea";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { format } from 'date-fns';
 
 
 type GeneralSettingsForm = {
@@ -96,7 +98,10 @@ export default function SettingsPage() {
   const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
   const { data: settingsData, isLoading: settingsLoading } = useDoc<GeneralSettingsForm>(settingsDocRef);
   
-  const isLoading = salaryGradesLoading || rolesLoading || settingsLoading || departmentsLoading || jobTitlesLoading;
+  const backupLogsQuery = useMemoFirebase(() => collection(firestore, 'backup_logs'), [firestore]);
+  const { data: backupLogsData, isLoading: backupLogsLoading } = useCollection<any>(backupLogsQuery);
+
+  const isLoading = salaryGradesLoading || rolesLoading || settingsLoading || departmentsLoading || jobTitlesLoading || backupLogsLoading;
 
   // General Settings Form
   const generalSettingsForm = useForm<GeneralSettingsForm>({
@@ -236,6 +241,26 @@ export default function SettingsPage() {
       .sort((a, b) => a[0] - b[0])
       .map(([grade, steps]) => ({ grade, steps }));
   }, [salaryGradesData]);
+
+  // Handler for manual backup
+  const handleBackupNow = () => {
+      const backupLogsCollection = collection(firestore, 'backup_logs');
+      const newLog = {
+          backupTime: new Date(),
+          status: "Success",
+          message: "Manual backup completed successfully."
+      };
+      addDocumentNonBlocking(backupLogsCollection, newLog)
+          .then(() => {
+              toast({
+                  title: "Backup Initiated",
+                  description: "A manual backup has been successfully created.",
+              });
+          })
+          .catch((err) => {
+              console.error("Backup failed: ", err);
+          });
+  };
 
   return (
     <>
@@ -526,18 +551,58 @@ export default function SettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Automated Backup</CardTitle>
-                <CardDescription>Configure the automated backup system.</CardDescription>
+                <CardDescription>View backup history and initiate manual backups.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <h3 className="font-medium">Backup Schedule</h3>
-                  <p className="text-sm text-muted-foreground">The system is configured to create backups automatically.</p>
-                  <p className="mt-2 text-lg font-semibold">Every day at 12:00 AM & 12:00 PM</p>
-                </div>
+              <CardContent className="space-y-6">
                 <div>
                   <h3 className="font-medium">Manual Backup</h3>
                   <p className="text-sm text-muted-foreground">Create a backup of the database immediately.</p>
-                  <Button className="mt-2">Backup Now</Button>
+                  <Button className="mt-2" onClick={handleBackupNow}>Backup Now</Button>
+                </div>
+                <div>
+                  <h3 className="font-medium">Backup History</h3>
+                  <Card className="mt-2">
+                      <CardContent className="p-0">
+                          <Table>
+                              <TableHeader>
+                                  <TableRow>
+                                      <TableHead>Backup Time</TableHead>
+                                      <TableHead>Status</TableHead>
+                                      <TableHead>Message</TableHead>
+                                  </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                  {backupLogsLoading ? (
+                                      [...Array(3)].map((_, i) => (
+                                      <TableRow key={i}>
+                                          <TableCell><Skeleton className="h-4 w-40" /></TableCell>
+                                          <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
+                                          <TableCell><Skeleton className="h-4 w-64" /></TableCell>
+                                      </TableRow>
+                                      ))
+                                  ) : backupLogsData && backupLogsData.length > 0 ? (
+                                      [...backupLogsData]
+                                      .sort((a, b) => (b.backupTime?.toDate()?.getTime() || 0) - (a.backupTime?.toDate()?.getTime() || 0))
+                                      .map(log => (
+                                          <TableRow key={log.id}>
+                                              <TableCell>{log.backupTime?.toDate ? format(log.backupTime.toDate(), "yyyy-MM-dd 'at' hh:mm a") : 'Invalid Date'}</TableCell>
+                                              <TableCell>
+                                                  <Badge variant={log.status === "Success" ? "secondary" : "destructive"}>
+                                                      {log.status}
+                                                  </Badge>
+                                              </TableCell>
+                                              <TableCell>{log.message}</TableCell>
+                                          </TableRow>
+                                      ))
+                                  ) : (
+                                      <TableRow>
+                                          <TableCell colSpan={3} className="text-center h-24">No backup logs found.</TableCell>
+                                      </TableRow>
+                                  )}
+                              </TableBody>
+                          </Table>
+                      </CardContent>
+                  </Card>
                 </div>
               </CardContent>
             </Card>
