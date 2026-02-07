@@ -32,7 +32,7 @@ export default function ForgotPasswordPage({ params: { lang } }: { params: { lan
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    initiatePasswordReset(auth, values.email);
+    initiatePasswordReset(auth, values.email, dict);
     form.reset();
   }
 

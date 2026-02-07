@@ -42,7 +42,7 @@ export default function LoginPage({ params: { lang } }: { params: { lang: Locale
   }, [user, router, lang]);
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    initiateEmailSignIn(auth, values.email, values.password);
+    initiateEmailSignIn(auth, values.email, values.password, dict);
   }
 
   if (isUserLoading || user) {
