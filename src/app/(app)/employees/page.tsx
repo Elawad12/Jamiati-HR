@@ -31,9 +31,20 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { AddEmployeeForm } from "@/components/add-employee-form";
 
 
 export default function EmployeesPage() {
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [searchTerm, setSearchTerm] = React.useState("");
   const firestore = useFirestore();
 
   const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
@@ -45,13 +56,17 @@ export default function EmployeesPage() {
   const jobTitlesQuery = useMemoFirebase(() => collection(firestore, 'job_titles'), [firestore]);
   const { data: jobTitlesData, isLoading: jobTitlesLoading } = useCollection<any>(jobTitlesQuery);
 
-  const isLoading = employeesLoading || departmentsLoading || jobTitlesLoading;
+  const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
+  const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
+
+
+  const isLoading = employeesLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading;
 
   const employees = React.useMemo(() => {
     if (!employeesData || !departmentsData || !jobTitlesData) {
         return [];
     }
-    return employeesData.map(emp => {
+    const allEmployees = employeesData.map(emp => {
         const department = departmentsData.find(d => d.id === emp.departmentId);
         const jobTitle = jobTitlesData.find(j => j.id === emp.jobTitleId);
 
@@ -69,14 +84,42 @@ export default function EmployeesPage() {
             avatarHint: avatarPlaceholder?.imageHint,
         };
     });
-  }, [employeesData, departmentsData, jobTitlesData]);
+
+    if (!searchTerm) {
+        return allEmployees;
+    }
+
+    return allEmployees.filter(employee => 
+        employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        employee.email.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+  }, [employeesData, departmentsData, jobTitlesData, searchTerm]);
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
       <PageHeader title="Employees">
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" /> Add Employee
-        </Button>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <PlusCircle className="mr-2 h-4 w-4" /> Add Employee
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Add New Employee</DialogTitle>
+              <DialogDescription>
+                  Fill in the details below to add a new employee to the system.
+              </DialogDescription>
+            </DialogHeader>
+            <AddEmployeeForm 
+              departments={departmentsData || []}
+              jobTitles={jobTitlesData || []}
+              salaryGrades={salaryGradesData || []}
+              onSuccess={() => setDialogOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
       </PageHeader>
       <Card>
         <CardHeader>
@@ -86,7 +129,12 @@ export default function EmployeesPage() {
           </CardDescription>
           <div className="relative mt-4">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search employees..." className="w-full rounded-lg bg-background pl-8 md:w-1/3" />
+            <Input 
+              placeholder="Search employees by name or email..." 
+              className="w-full rounded-lg bg-background pl-8 md:w-1/3"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
         </CardHeader>
         <CardContent>

@@ -72,6 +72,21 @@ export default function DashboardPage() {
     return deptCounts;
   }, [employeesData, departmentsData]);
 
+  const newHiresThisMonth = React.useMemo(() => {
+    if (!employeesData) return 0;
+
+    const currentDate = new Date();
+    const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+
+    return employeesData.filter(emp => {
+        if (!emp.hireDate) return false;
+        // The date from firestore can be a string or a Timestamp object.
+        // A Timestamp object has a toDate() method.
+        const hireDate = emp.hireDate.toDate ? emp.hireDate.toDate() : new Date(emp.hireDate);
+        return hireDate >= firstDayOfMonth && hireDate <= currentDate;
+    }).length;
+  }, [employeesData]);
+
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
@@ -113,8 +128,7 @@ export default function DashboardPage() {
             <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {/* Hardcoded for now */}
-            <div className="text-2xl font-bold">0</div>
+            {isLoading ? <Skeleton className="h-8 w-1/2" /> : <div className="text-2xl font-bold">{newHiresThisMonth}</div>}
             <p className="text-xs text-muted-foreground">New hires this month</p>
           </CardContent>
         </Card>
