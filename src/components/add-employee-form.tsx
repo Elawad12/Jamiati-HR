@@ -52,7 +52,8 @@ export function AddEmployeeForm({ departments, jobTitles, salaryGrades, onSucces
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     const employeesCollection = collection(firestore, 'employees');
-    addDocumentNonBlocking(employeesCollection, values)
+    const employeeData = { ...values, status: 'Active' };
+    addDocumentNonBlocking(employeesCollection, employeeData)
       .then(() => {
         toast({
           title: 'Employee Added',

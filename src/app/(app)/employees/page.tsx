@@ -28,8 +28,8 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase, updateDocumentNonBlocking } from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -40,10 +40,13 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { AddEmployeeForm } from "@/components/add-employee-form";
+import { EditEmployeeForm } from "@/components/edit-employee-form";
 
 
 export default function EmployeesPage() {
-  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [addDialogOpen, setAddDialogOpen] = React.useState(false);
+  const [editDialogOpen, setEditDialogOpen] = React.useState(false);
+  const [selectedEmployee, setSelectedEmployee] = React.useState<any | null>(null);
   const [searchTerm, setSearchTerm] = React.useState("");
   const firestore = useFirestore();
 
@@ -59,8 +62,19 @@ export default function EmployeesPage() {
   const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
   const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
 
-
   const isLoading = employeesLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading;
+  
+  const handleToggleStatus = (employeeId: string, currentStatus: string) => {
+    if (!firestore) return;
+    const newStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
+    const employeeDocRef = doc(firestore, 'employees', employeeId);
+    updateDocumentNonBlocking(employeeDocRef, { status: newStatus });
+  };
+
+  const handleEdit = (employee: any) => {
+    setSelectedEmployee(employee);
+    setEditDialogOpen(true);
+  };
 
   const employees = React.useMemo(() => {
     if (!employeesData || !departmentsData || !jobTitlesData) {
@@ -79,7 +93,7 @@ export default function EmployeesPage() {
             name: `${emp.firstName} ${emp.lastName}`,
             department: department?.name || emp.departmentId,
             title: jobTitle?.title || emp.jobTitleId,
-            status: 'Active', // Hardcoded status as it is not in the data model
+            status: emp.status || 'Active',
             avatarUrl: avatarPlaceholder?.imageUrl,
             avatarHint: avatarPlaceholder?.imageHint,
         };
@@ -99,7 +113,7 @@ export default function EmployeesPage() {
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
       <PageHeader title="Employees">
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="mr-2 h-4 w-4" /> Add Employee
@@ -116,7 +130,7 @@ export default function EmployeesPage() {
               departments={departmentsData || []}
               jobTitles={jobTitlesData || []}
               salaryGrades={salaryGradesData || []}
-              onSuccess={() => setDialogOpen(false)}
+              onSuccess={() => setAddDialogOpen(false)}
             />
           </DialogContent>
         </Dialog>
@@ -206,9 +220,13 @@ export default function EmployeesPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem>Edit</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleEdit(employee)}>Edit</DropdownMenuItem>
                             <DropdownMenuItem>View Profile</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive">Deactivate</DropdownMenuItem>
+                            <DropdownMenuItem 
+                                className={employee.status === 'Active' ? "text-destructive" : ""}
+                                onClick={() => handleToggleStatus(employee.id, employee.status)}>
+                              {employee.status === 'Active' ? 'Deactivate' : 'Activate'}
+                            </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -226,6 +244,26 @@ export default function EmployeesPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Edit Employee</DialogTitle>
+              <DialogDescription>
+                  Update the details for this employee.
+              </DialogDescription>
+            </DialogHeader>
+            {selectedEmployee && (
+              <EditEmployeeForm 
+                employee={selectedEmployee}
+                departments={departmentsData || []}
+                jobTitles={jobTitlesData || []}
+                salaryGrades={salaryGradesData || []}
+                onSuccess={() => setEditDialogOpen(false)}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
     </div>
   );
 }

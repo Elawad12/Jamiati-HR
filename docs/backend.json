@@ -43,6 +43,14 @@
         "salaryGradeId": {
           "type": "string",
           "description": "Reference to SalaryGrade. (Relationship: SalaryGrade 1:N Employee)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The employment status of the employee (e.g., Active, Inactive).",
+          "enum": [
+            "Active",
+            "Inactive"
+          ]
         }
       },
       "required": [
