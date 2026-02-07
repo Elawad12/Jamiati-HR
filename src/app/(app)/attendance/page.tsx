@@ -4,10 +4,8 @@ import React from "react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useCollection, useFirestore, useMemoFirebase, errorEmitter } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 import { collection, query, where, getDocs, doc } from "firebase/firestore";
-import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { FirestorePermissionError } from "@/firebase/errors";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -40,7 +38,7 @@ export default function AttendancePage() {
   const isLoading = employeesLoading || attendanceLoading;
 
   const handleStatusChange = (employeeId: string, status: string) => {
-    if (!date || !firestore) return;
+    if (!date || !firestore || !formattedDate) return;
 
     const q = query(collection(firestore, 'attendances'), 
         where('employeeId', '==', employeeId),
@@ -48,21 +46,31 @@ export default function AttendancePage() {
     );
     
     getDocs(q).then(querySnapshot => {
-        if (!querySnapshot.empty) {
-            // Update existing record
-            const recordDoc = querySnapshot.docs[0];
-            const recordRef = doc(firestore, 'attendances', recordDoc.id);
-            updateDocumentNonBlocking(recordRef, { status });
+        if (status === 'clear') {
+            if (!querySnapshot.empty) {
+                const recordDoc = querySnapshot.docs[0];
+                const recordRef = doc(firestore, 'attendances', recordDoc.id);
+                deleteDocumentNonBlocking(recordRef);
+                toast({ title: "Status Cleared", description: "Attendance status has been cleared." });
+            }
         } else {
-            // Create new record
-            const attendanceCollection = collection(firestore, 'attendances');
-            addDocumentNonBlocking(attendanceCollection, {
-                employeeId,
-                date: formattedDate,
-                status,
-            });
+            if (!querySnapshot.empty) {
+                // Update existing record
+                const recordDoc = querySnapshot.docs[0];
+                const recordRef = doc(firestore, 'attendances', recordDoc.id);
+                updateDocumentNonBlocking(recordRef, { status });
+                toast({ title: "Attendance Updated", description: "Status saved successfully." });
+            } else {
+                // Create new record
+                const attendanceCollection = collection(firestore, 'attendances');
+                addDocumentNonBlocking(attendanceCollection, {
+                    employeeId,
+                    date: formattedDate,
+                    status,
+                });
+                toast({ title: "Attendance Marked", description: "Status saved successfully." });
+            }
         }
-        toast({ title: "Attendance Updated", description: "Status saved successfully." });
     }).catch(error => {
         // This will catch read errors from getDocs
         console.error("Error getting attendance doc: ", error);
@@ -124,7 +132,7 @@ export default function AttendancePage() {
         <CardHeader>
           <CardTitle>Daily Attendance Sheet</CardTitle>
           <CardDescription>
-            Mark the attendance for each employee for the selected date.
+            Record absences or leaves for the selected date. Employees are considered "Present" by default if no status is marked.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -178,6 +186,7 @@ export default function AttendancePage() {
                             <SelectItem value="Present">Present</SelectItem>
                             <SelectItem value="Absent">Absent</SelectItem>
                             <SelectItem value="On Leave">On Leave</SelectItem>
+                            <SelectItem value="clear" className="text-destructive">Clear Status</SelectItem>
                           </SelectContent>
                         </Select>
                     </TableCell>
@@ -197,5 +206,3 @@ export default function AttendancePage() {
     </div>
   );
 }
-
-    
