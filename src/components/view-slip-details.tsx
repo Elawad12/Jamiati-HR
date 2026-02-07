@@ -30,14 +30,14 @@ export function ViewSlipDetails({ slip }: ViewSlipDetailsProps) {
         <h4 className="mb-2 font-semibold text-base">Earnings</h4>
         <div className="space-y-1 pl-2">
             <DetailRow label="Basic Salary" value={basicSalary || 0} />
-            {typeof safeEarnings.costOfLiving === 'number' && <DetailRow label="Cost of Living" value={safeEarnings.costOfLiving} />}
-            {typeof safeEarnings.transportation === 'number' && <DetailRow label="Transportation" value={safeEarnings.transportation} />}
-            {typeof safeEarnings.housing === 'number' && <DetailRow label="Housing" value={safeEarnings.housing} />}
-            {typeof safeEarnings.natureOfWork === 'number' && <DetailRow label="Nature of Work" value={safeEarnings.natureOfWork} />}
-            {typeof safeEarnings.clothing === 'number' && <DetailRow label="Clothing" value={safeEarnings.clothing} />}
-            {typeof safeEarnings.books === 'number' && <DetailRow label="Books" value={safeEarnings.books} />}
-            {typeof safeEarnings.infection === 'number' && <DetailRow label="Infection" value={safeEarnings.infection} />}
-            {typeof safeEarnings.special === 'number' && <DetailRow label="Special" value={safeEarnings.special} />}
+            <DetailRow label="Cost of Living" value={safeEarnings.costOfLiving || 0} />
+            <DetailRow label="Transportation" value={safeEarnings.transportation || 0} />
+            <DetailRow label="Housing" value={safeEarnings.housing || 0} />
+            <DetailRow label="Nature of Work" value={safeEarnings.natureOfWork || 0} />
+            <DetailRow label="Clothing" value={safeEarnings.clothing || 0} />
+            <DetailRow label="Books" value={safeEarnings.books || 0} />
+            <DetailRow label="Infection" value={safeEarnings.infection || 0} />
+            <DetailRow label="Special" value={safeEarnings.special || 0} />
         </div>
          <DetailRow label="Gross Salary" value={grossSalary || 0} isTotal />
       </div>
@@ -47,10 +47,10 @@ export function ViewSlipDetails({ slip }: ViewSlipDetailsProps) {
       <div>
         <h4 className="mb-2 font-semibold text-base">Deductions</h4>
         <div className="space-y-1 pl-2">
-            {typeof safeDeductions.socialSecurity === 'number' && <DetailRow label="Social Security" value={safeDeductions.socialSecurity} />}
-            {typeof safeDeductions.tax === 'number' && <DetailRow label="Tax" value={safeDeductions.tax} />}
-            {typeof safeDeductions.absences === 'number' && <DetailRow label="Absence" value={safeDeductions.absences} />}
-            {typeof safeDeductions.advances === 'number' && <DetailRow label="Advances" value={safeDeductions.advances} />}
+            <DetailRow label="Social Security" value={safeDeductions.socialSecurity || 0} />
+            <DetailRow label="Tax" value={safeDeductions.tax || 0} />
+            <DetailRow label="Absence" value={safeDeductions.absences || 0} />
+            <DetailRow label="Advances" value={safeDeductions.advances || 0} />
         </div>
          <DetailRow label="Total Deductions" value={totalDeductions || 0} isTotal />
       </div>
