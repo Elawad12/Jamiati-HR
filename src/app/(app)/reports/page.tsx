@@ -11,6 +11,7 @@ import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
+import { Badge } from "@/components/ui/badge";
 
 export default function ReportsPage() {
     const firestore = useFirestore();
@@ -27,7 +28,10 @@ export default function ReportsPage() {
     const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
     const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
 
-    const isLoading = employeesLoading || departmentsLoading || salaryGradesLoading || jobTitlesLoading;
+    const attendancesQuery = useMemoFirebase(() => collection(firestore, 'attendances'), [firestore]);
+    const { data: attendancesData, isLoading: attendancesLoading } = useCollection<any>(attendancesQuery);
+
+    const isLoading = employeesLoading || departmentsLoading || salaryGradesLoading || jobTitlesLoading || attendancesLoading;
 
     const salaryReport = React.useMemo(() => {
         if (!employeesData || !departmentsData || !salaryGradesData) {
@@ -69,6 +73,21 @@ export default function ReportsPage() {
         });
     }, [employeesData, departmentsData, jobTitlesData]);
 
+    const attendanceReport = React.useMemo(() => {
+        if (!attendancesData || !employeesData) {
+            return [];
+        }
+        return attendancesData.map(att => {
+            const employee = employeesData.find(emp => emp.id === att.employeeId);
+            return {
+                id: att.id,
+                employeeName: employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown Employee',
+                date: att.date, // It's a string 'yyyy-MM-dd'
+                status: att.status,
+            }
+        }).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }, [attendancesData, employeesData]);
+
     const createCsv = (headers: string[], data: string[][], filename: string) => {
         const csvContent = [
             headers.join(","),
@@ -108,12 +127,14 @@ export default function ReportsPage() {
     };
 
     const handleDownloadAttendanceReport = () => {
+        if (attendanceReport.length === 0) return;
         const headers = ["Employee Name", "Date", "Status"];
-        const data = [
-            ["Fatima Al-Sayed", "2024-07-26", "Present"],
-            ["Ahmed Ibrahim", "2024-07-26", "Absent"],
-        ];
-        createCsv(headers, data, 'attendance_report_sample.csv');
+        const data = attendanceReport.map(row => [
+            row.employeeName,
+            row.date,
+            row.status,
+        ]);
+        createCsv(headers, data, 'attendance_report.csv');
     };
 
   return (
@@ -245,18 +266,51 @@ export default function ReportsPage() {
               <div className="grid gap-2">
                 <CardTitle>Attendance Report</CardTitle>
                 <CardDescription>
-                  Generate a sample attendance and leave report.
+                  View and download daily attendance records for all employees.
                 </CardDescription>
               </div>
-              <Button size="sm" className="ml-auto gap-1" onClick={handleDownloadAttendanceReport}>
+              <Button size="sm" className="ml-auto gap-1" onClick={handleDownloadAttendanceReport} disabled={attendanceReport.length === 0}>
                 <Download className="h-3.5 w-3.5" />
                 <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                  Download Sample
+                  Download
                 </span>
               </Button>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">This is a placeholder for attendance reports. Click the download button to get a sample CSV file.</p>
+               <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Employee</TableHead>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Status</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {isLoading ? (
+                            [...Array(5)].map((_, i) => (
+                                <TableRow key={i}>
+                                    <TableCell><Skeleton className="h-4 w-40" /></TableCell>
+                                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                    <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
+                                </TableRow>
+                            ))
+                        ) : attendanceReport.length > 0 ? (
+                            attendanceReport.map(att => (
+                                <TableRow key={att.id}>
+                                    <TableCell className="font-medium">{att.employeeName}</TableCell>
+                                    <TableCell>{format(new Date(att.date.replace(/-/g, '/')), "PPP")}</TableCell>
+                                    <TableCell><Badge variant={att.status === "Present" ? "secondary" : att.status === "Absent" ? "destructive" : "outline"}>{att.status}</Badge></TableCell>
+                                </TableRow>
+                            ))
+                        ) : (
+                            <TableRow>
+                                <TableCell colSpan={3} className="text-center">
+                                    No attendance records found.
+                                </TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
             </CardContent>
           </Card>
         </TabsContent>
