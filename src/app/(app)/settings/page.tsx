@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -46,6 +45,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from 'date-fns';
+import { Checkbox } from "@/components/ui/checkbox";
 
 
 type GeneralSettingsForm = {
@@ -70,6 +70,24 @@ const salaryGradeSchema = z.object({
   amount: z.coerce.number().positive("Amount must be a positive number."),
 });
 
+// New schema and constants for Roles
+const roleSchema = z.object({
+  name: z.string().min(1, "Role name is required."),
+  permissions: z.array(z.string()).refine(value => value.length > 0, {
+    message: "You must select at least one permission.",
+  }),
+});
+
+const availablePermissions = [
+  { id: 'manage_employees', label: 'Manage Employees (Add, Edit, Delete)' },
+  { id: 'view_employees', label: 'View Employees' },
+  { id: 'manage_payroll', label: 'Run Payroll' },
+  { id: 'view_payroll', label: 'View Payroll History' },
+  { id: 'manage_settings', label: 'Manage System Settings' },
+  { id: 'view_reports', label: 'View & Download Reports' },
+  { id: 'manage_roles', label: 'Manage Roles & Permissions' },
+];
+
 
 export default function SettingsPage() {
   const firestore = useFirestore();
@@ -80,7 +98,14 @@ export default function SettingsPage() {
   const [addSalaryGradeDialogOpen, setAddSalaryGradeDialogOpen] = React.useState(false);
   const [editSalaryGradeDialogOpen, setEditSalaryGradeDialogOpen] = React.useState(false);
   const [selectedSalaryGrade, setSelectedSalaryGrade] = React.useState<any | null>(null);
-  const [itemToDelete, setItemToDelete] = React.useState<{id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade'} | null>(null);
+
+  // New state for Roles
+  const [addRoleDialogOpen, setAddRoleDialogOpen] = React.useState(false);
+  const [editRoleDialogOpen, setEditRoleDialogOpen] = React.useState(false);
+  const [selectedRole, setSelectedRole] = React.useState<any | null>(null);
+
+  // Updated itemToDelete state type
+  const [itemToDelete, setItemToDelete] = React.useState<{id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role'} | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
 
   // Data fetching
@@ -203,9 +228,50 @@ export default function SettingsPage() {
       setEditSalaryGradeDialogOpen(true);
   };
 
+  // New Role Forms & Handlers
+  const roleForm = useForm<z.infer<typeof roleSchema>>({
+    resolver: zodResolver(roleSchema),
+    defaultValues: { name: "", permissions: [] },
+  });
+
+  const editRoleForm = useForm<z.infer<typeof roleSchema>>({
+    resolver: zodResolver(roleSchema),
+  });
+  
+  React.useEffect(() => {
+    if (selectedRole) {
+      editRoleForm.reset(selectedRole);
+    }
+  }, [selectedRole, editRoleForm]);
+
+  function onAddRole(values: z.infer<typeof roleSchema>) {
+    const rolesCollection = collection(firestore, 'roles');
+    addDocumentNonBlocking(rolesCollection, values)
+      .then(() => {
+        toast({ title: "Role Added", description: `"${values.name}" has been added.` });
+        setAddRoleDialogOpen(false);
+        roleForm.reset();
+      })
+      .catch((err) => console.error(err));
+  }
+
+  function onEditRole(values: z.infer<typeof roleSchema>) {
+    if (!selectedRole) return;
+    const roleDocRef = doc(firestore, 'roles', selectedRole.id);
+    updateDocumentNonBlocking(roleDocRef, values);
+    toast({ title: 'Role Updated' });
+    setEditRoleDialogOpen(false);
+    setSelectedRole(null);
+  }
+
+  const handleEditRoleRequest = (role: any) => {
+    setSelectedRole(role);
+    setEditRoleDialogOpen(true);
+  };
+
 
   // Delete Logic
-  const handleDeleteRequest = (id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade') => {
+  const handleDeleteRequest = (id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role') => {
     setItemToDelete({ id, name, type });
     setDeleteDialogOpen(true);
   };
@@ -214,15 +280,22 @@ export default function SettingsPage() {
     if (!itemToDelete || !firestore) return;
     
     const { id, name, type } = itemToDelete;
-    const collectionMap = { department: 'departments', jobTitle: 'job_titles', salaryGrade: 'salary_grades' };
+    const collectionMap = { 
+        department: 'departments', 
+        jobTitle: 'job_titles', 
+        salaryGrade: 'salary_grades',
+        role: 'roles' 
+    };
     const collectionName = collectionMap[type];
 
     const docRef = doc(firestore, collectionName, id);
     
+    const typeName = type.charAt(0).toUpperCase() + type.slice(1).replace('Grade', ' Grade').replace('Title', ' Title');
+
     deleteDocumentNonBlocking(docRef);
     toast({
         variant: "destructive",
-        title: `${type.charAt(0).toUpperCase() + type.slice(1).replace('Grade', ' Grade')} Deleted`,
+        title: `${typeName} Deleted`,
         description: `"${name}" has been permanently deleted.`,
     });
     setDeleteDialogOpen(false);
@@ -538,23 +611,94 @@ export default function SettingsPage() {
           <TabsContent value="roles">
             <Card>
               <CardHeader>
-                <CardTitle>Roles & Permissions</CardTitle>
-                <CardDescription>Manage user roles and their access levels.</CardDescription>
+                <div className="flex w-full items-start justify-between">
+                    <div>
+                        <CardTitle>Roles & Permissions</CardTitle>
+                        <CardDescription>Manage user roles and their access levels.</CardDescription>
+                    </div>
+                     <Dialog open={addRoleDialogOpen} onOpenChange={setAddRoleDialogOpen}>
+                        <DialogTrigger asChild>
+                            <Button size="sm">Add Role</Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-md">
+                            <DialogHeader>
+                                <DialogTitle>Add New Role</DialogTitle>
+                            </DialogHeader>
+                            <Form {...roleForm}>
+                                <form onSubmit={roleForm.handleSubmit(onAddRole)} className="space-y-6">
+                                <FormField control={roleForm.control} name="name" render={({ field }) => (
+                                    <FormItem><FormLabel>Role Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                                <FormField
+                                  control={roleForm.control}
+                                  name="permissions"
+                                  render={() => (
+                                    <FormItem>
+                                      <div className="mb-4">
+                                        <FormLabel>Permissions</FormLabel>
+                                        <FormDescription>
+                                          Select the permissions for this role.
+                                        </FormDescription>
+                                      </div>
+                                      <div className="space-y-2">
+                                      {availablePermissions.map((permission) => (
+                                        <FormField
+                                          key={permission.id}
+                                          control={roleForm.control}
+                                          name="permissions"
+                                          render={({ field }) => {
+                                            return (
+                                              <FormItem key={permission.id} className="flex flex-row items-start space-x-3 space-y-0">
+                                                <FormControl>
+                                                  <Checkbox
+                                                    checked={field.value?.includes(permission.id)}
+                                                    onCheckedChange={(checked) => {
+                                                      return checked
+                                                        ? field.onChange([...(field.value || []), permission.id])
+                                                        : field.onChange(field.value?.filter((value) => value !== permission.id))
+                                                    }}
+                                                  />
+                                                </FormControl>
+                                                <FormLabel className="font-normal text-sm">{permission.label}</FormLabel>
+                                              </FormItem>
+                                            )
+                                          }}
+                                        />
+                                      ))}
+                                      </div>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <Button type="submit">Add Role</Button>
+                                </form>
+                            </Form>
+                        </DialogContent>
+                    </Dialog>
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 {rolesLoading ? (
                   <div className="space-y-4">
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
+                    {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
                   </div>
                 ) : (
                   rolesData?.map(role => (
                     <div key={role.id} className="rounded-lg border p-4">
-                      <h3 className="font-semibold">{role.name}</h3>
+                        <div className="flex items-start justify-between">
+                            <h3 className="font-semibold text-lg">{role.name}</h3>
+                            <div className="flex items-center -mt-2 -mr-2">
+                                <Button variant="ghost" size="icon" onClick={() => handleEditRoleRequest(role)}>
+                                    <FilePenLine className="h-4 w-4" />
+                                </Button>
+                                <Button variant="ghost" size="icon" onClick={() => handleDeleteRequest(role.id, role.name, 'role')}>
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                            </div>
+                        </div>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {role.permissions.map((permission: string) => (
-                          <Badge key={permission} variant="secondary">{permission}</Badge>
+                          <Badge key={permission} variant="secondary">{availablePermissions.find(p => p.id === permission)?.label || permission}</Badge>
                         ))}
                       </div>
                     </div>
@@ -652,6 +796,65 @@ export default function SettingsPage() {
             </DialogContent>
         </Dialog>
 
+        <Dialog open={editRoleDialogOpen} onOpenChange={setEditRoleDialogOpen}>
+             <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Edit Role</DialogTitle>
+                </DialogHeader>
+                {selectedRole && (
+                     <Form {...editRoleForm}>
+                        <form onSubmit={editRoleForm.handleSubmit(onEditRole)} className="space-y-6">
+                        <FormField control={editRoleForm.control} name="name" render={({ field }) => (
+                            <FormItem><FormLabel>Role Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                        <FormField
+                            control={editRoleForm.control}
+                            name="permissions"
+                            render={() => (
+                            <FormItem>
+                                <div className="mb-4">
+                                <FormLabel>Permissions</FormLabel>
+                                <FormDescription>
+                                    Select the permissions for this role.
+                                </FormDescription>
+                                </div>
+                                <div className="space-y-2">
+                                {availablePermissions.map((permission) => (
+                                <FormField
+                                    key={permission.id}
+                                    control={editRoleForm.control}
+                                    name="permissions"
+                                    render={({ field }) => {
+                                    return (
+                                        <FormItem key={permission.id} className="flex flex-row items-start space-x-3 space-y-0">
+                                        <FormControl>
+                                            <Checkbox
+                                            checked={field.value?.includes(permission.id)}
+                                            onCheckedChange={(checked) => {
+                                                return checked
+                                                ? field.onChange([...(field.value || []), permission.id])
+                                                : field.onChange(field.value?.filter((value) => value !== permission.id))
+                                            }}
+                                            />
+                                        </FormControl>
+                                        <FormLabel className="font-normal text-sm">{permission.label}</FormLabel>
+                                        </FormItem>
+                                    )
+                                    }}
+                                />
+                                ))}
+                                </div>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <Button type="submit">Save Changes</Button>
+                        </form>
+                    </Form>
+                )}
+            </DialogContent>
+        </Dialog>
+
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
@@ -671,5 +874,3 @@ export default function SettingsPage() {
     </>
   );
 }
-
-    
