@@ -151,32 +151,6 @@
         "description": {
           "type": "string",
           "description": "A description of the job title."
-        },
-        "allowances": {
-          "type": "object",
-          "description": "Role-specific allowances.",
-          "properties": {
-            "natureOfWork": {
-              "type": "number",
-              "description": "Nature of Work allowance."
-            },
-            "clothing": {
-              "type": "number",
-              "description": "Clothing allowance."
-            },
-            "books": {
-              "type": "number",
-              "description": "Books allowance."
-            },
-            "infection": {
-              "type": "number",
-              "description": "Infection allowance."
-            },
-            "special": {
-              "type": "number",
-              "description": "Special allowance."
-            }
-          }
         }
       },
       "required": [
@@ -601,7 +575,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "PayrollComponent",
       "type": "object",
-      "description": "Represents a dynamic earning or deduction component that can be applied during payroll runs.",
+      "description": "Represents a dynamic earning or deduction component. It can be applied globally to all employees, or targeted to a specific department or job title.",
       "properties": {
         "id": {
           "type": "string",
@@ -630,6 +604,14 @@
         "value": {
           "type": "number",
           "description": "The fixed amount or percentage value (e.g., 500 for a fixed amount, or 5 for 5%)."
+        },
+        "jobTitleId": {
+          "type": "string",
+          "description": "Optional. If set, this component only applies to employees with this specific job title."
+        },
+        "departmentId": {
+          "type": "string",
+          "description": "Optional. If set, this component only applies to employees in this specific department."
         }
       },
       "required": [
@@ -861,5 +843,3 @@
     "reasoning": "The Firestore data structure has been updated to support a more detailed payroll system. The 'Payroll' entity was renamed to 'PayrollRun' for clarity. New entities 'PayrollSlip' and 'Advance' have been introduced to store detailed payroll calculations per employee and to manage salary advances, respectively. The 'JobTitle' entity now includes an 'allowances' object for role-specific benefits. The 'GeneralSettings' entity was updated to include configurable rates for general allowances and deductions, replacing the single 'deductionRate' with more specific fields like 'socialSecurityRate' and 'taxRate'. A new 'PayrollComponent' entity was added to allow dynamic creation of earnings and deductions. The firestore structure reflects these new collections and renames, ensuring a scalable and organized database schema for the enhanced HR system.\n"
   }
 }
-
-    
