@@ -39,7 +39,8 @@ const dictionary = {
         "payroll": "Payroll",
         "advances": "Advances",
         "reports": "Reports",
-        "settings": "Settings"
+        "settings": "Settings",
+        "changePassword": "Change Password"
     },
     "login": {
         "title": "Jamiati HR",

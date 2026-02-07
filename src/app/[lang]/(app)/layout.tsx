@@ -81,6 +81,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     { href: `/${lang}/advances`, icon: HandCoins, label: dict.nav.advances },
     { href: `/${lang}/reports`, icon: FileText, label: dict.nav.reports },
     { href: `/${lang}/settings`, icon: Settings, label: dict.nav.settings },
+    { href: `/${lang}/change-password`, icon: KeyRound, label: dict.nav.changePassword },
   ];
 
   useEffect(() => {

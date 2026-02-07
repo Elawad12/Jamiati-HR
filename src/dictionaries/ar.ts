@@ -39,7 +39,8 @@ const dictionary = {
         "payroll": "الرواتب",
         "advances": "السلفيات",
         "reports": "التقارير",
-        "settings": "الإعدادات"
+        "settings": "الإعدادات",
+        "changePassword": "تغيير كلمة المرور"
     },
     "login": {
         "title": "جامعتي للموارد البشرية",
@@ -311,7 +312,7 @@ const dictionary = {
         "tabs": {
             "salary": "تقارير الرواتب",
             "employee": "بيانات الموظفين",
-            "attendance": "الحضور",
+            "attendance": "الحاضر",
             "certificates": "الشهادات"
         },
         "salaryReport": {
