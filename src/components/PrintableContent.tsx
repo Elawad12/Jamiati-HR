@@ -12,6 +12,10 @@ export function PrintableContent({ children }: { children: React.ReactNode }) {
     return (
         <>
             <style jsx global>{`
+                @page {
+                    size: A4;
+                    margin: 0;
+                }
                 @media print {
                     body * {
                         visibility: hidden;
@@ -23,10 +27,11 @@ export function PrintableContent({ children }: { children: React.ReactNode }) {
                         position: absolute;
                         left: 0;
                         top: 0;
-                        right: 0;
                         width: 100%;
                         height: 100%;
-                        padding: 2rem;
+                        border: none;
+                        border-radius: 0;
+                        box-shadow: none;
                     }
                     .no-print {
                         display: none;
@@ -38,7 +43,7 @@ export function PrintableContent({ children }: { children: React.ReactNode }) {
                     <Printer className="mr-2 h-4 w-4" /> Print
                 </Button>
             </div>
-            <div className="printable-area p-4 border rounded-md bg-white text-black font-serif">
+            <div className="printable-area border rounded-md bg-white text-black font-serif">
                 {children}
             </div>
         </>

@@ -17,6 +17,7 @@ import { useFirestore, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
+import { Separator } from './ui/separator';
 
 const formSchema = z.object({
   firstName: z.string().min(1, { message: 'First name is required.' }),
@@ -92,51 +93,49 @@ export function EditEmployeeForm({ employee, departments, jobTitles, salaryGrade
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-4 gap-4 py-4">
-
-        <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem className="col-span-4 sm:col-span-1"><FormLabel>First Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="middleName" render={({ field }) => (<FormItem className="col-span-4 sm:col-span-1"><FormLabel>Middle Name (Optional)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="thirdName" render={({ field }) => (<FormItem className="col-span-4 sm:col-span-1"><FormLabel>Third Name (Optional)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem className="col-span-4 sm:col-span-1"><FormLabel>Last Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4 max-h-[70vh] overflow-y-auto px-1">
         
-        <FormField control={form.control} name="email" render={({ field }) => (<FormItem className="col-span-4 sm:col-span-2"><FormLabel>Email</FormLabel><FormControl><Input placeholder="e.g. fatima.as@example.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="phoneNumber" render={({ field }) => (<FormItem className="col-span-4 sm:col-span-2"><FormLabel>Phone Number (Optional)</FormLabel><FormControl><Input placeholder="e.g. +249 91 234 5678" {...field} /></FormControl><FormMessage /></FormItem>)} />
+        <div>
+          <h3 className="text-lg font-medium">Personal Information</h3>
+          <Separator className="my-2" />
+          <div className="grid grid-cols-2 gap-4 mt-4">
+            <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>First Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>Last Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="middleName" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>Middle Name (Optional)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="thirdName" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>Third Name (Optional)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="nationalId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>National ID</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="dateOfBirth" render={({ field }) => (<FormItem className="flex flex-col col-span-2 sm:col-span-1"><FormLabel>Date of Birth</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} captionLayout="dropdown-buttons" fromYear={1950} toYear={new Date().getFullYear() - 18} /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="qualification" render={({ field }) => (<FormItem className="col-span-2"><FormLabel>Academic Qualification</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="address" render={({ field }) => (<FormItem className="col-span-2"><FormLabel>Address (Optional)</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
+          </div>
+        </div>
 
-        <FormField control={form.control} name="nationalId" render={({ field }) => (<FormItem className="col-span-4 sm:col-span-2"><FormLabel>National ID</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="dateOfBirth" render={({ field }) => (
-            <FormItem className="flex flex-col col-span-4 sm:col-span-2"><FormLabel>Date of Birth</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} captionLayout="dropdown-buttons" fromYear={1950} toYear={new Date().getFullYear() - 18} /></PopoverContent></Popover><FormMessage />
-            </FormItem>
-        )}/>
+        <div>
+          <h3 className="text-lg font-medium">Contact Information</h3>
+          <Separator className="my-2" />
+          <div className="grid grid-cols-2 gap-4 mt-4">
+            <FormField control={form.control} name="email" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>Email</FormLabel><FormControl><Input placeholder="e.g. fatima.as@example.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="phoneNumber" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>Phone Number (Optional)</FormLabel><FormControl><Input placeholder="e.g. +249 91 234 5678" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          </div>
+        </div>
 
-        <FormField control={form.control} name="qualification" render={({ field }) => (<FormItem className="col-span-4"><FormLabel>Academic Qualification</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="address" render={({ field }) => (<FormItem className="col-span-4"><FormLabel>Address (Optional)</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
+        <div>
+            <h3 className="text-lg font-medium">Job Information</h3>
+            <Separator className="my-2" />
+            <div className="grid grid-cols-2 gap-4 mt-4">
+                <FormField control={form.control} name="jobType" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>Job Type</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a job type" /></SelectTrigger></FormControl><SelectContent>{jobTypes.map((type) => (<SelectItem key={type} value={type}>{type}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="departmentId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>Department</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a department" /></SelectTrigger></FormControl><SelectContent>{departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="jobTitleId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>Job Title</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a job title" /></SelectTrigger></FormControl><SelectContent>{jobTitles.map((job) => (<SelectItem key={job.id} value={job.id}>{job.title}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="hireDate" render={({ field }) => (<FormItem className="flex flex-col col-span-2 sm:col-span-1"><FormLabel>Hire Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal',!field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date('1900-01-01')} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="salaryGradeId" render={({ field }) => (<FormItem className="col-span-2"><FormLabel>Salary Grade & Step</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a salary grade and step" /></SelectTrigger></FormControl><SelectContent>
+                    {Object.keys(groupedSalaryGrades).sort((a,b) => parseInt(a) - parseInt(b)).map(grade => (
+                        <React.Fragment key={`grade-group-${grade}`}><p className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Grade {grade}</p>{groupedSalaryGrades[parseInt(grade)].map(sg => (<SelectItem key={sg.id} value={sg.id}>Step {sg.step} - SDG {sg.amount.toLocaleString()}</SelectItem>))}</React.Fragment>
+                    ))}
+                </SelectContent></Select><FormMessage /></FormItem>)} />
+            </div>
+        </div>
 
-        <FormField control={form.control} name="jobType" render={({ field }) => (
-            <FormItem className="col-span-4 sm:col-span-2"><FormLabel>Job Type</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a job type" /></SelectTrigger></FormControl><SelectContent>{jobTypes.map((type) => (<SelectItem key={type} value={type}>{type}</SelectItem>))}</SelectContent></Select><FormMessage />
-            </FormItem>
-        )}/>
-        <FormField control={form.control} name="departmentId" render={({ field }) => (
-            <FormItem className="col-span-4 sm:col-span-2"><FormLabel>Department</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a department" /></SelectTrigger></FormControl><SelectContent>{departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>))}</SelectContent></Select><FormMessage />
-            </FormItem>
-        )}/>
-        <FormField control={form.control} name="jobTitleId" render={({ field }) => (
-            <FormItem className="col-span-4 sm:col-span-2"><FormLabel>Job Title</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a job title" /></SelectTrigger></FormControl><SelectContent>{jobTitles.map((job) => (<SelectItem key={job.id} value={job.id}>{job.title}</SelectItem>))}</SelectContent></Select><FormMessage />
-            </FormItem>
-        )}/>
-        <FormField control={form.control} name="salaryGradeId" render={({ field }) => (
-            <FormItem className="col-span-4 sm:col-span-2"><FormLabel>Salary Grade & Step</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a salary grade and step" /></SelectTrigger></FormControl><SelectContent>
-                {Object.keys(groupedSalaryGrades).sort((a,b) => parseInt(a) - parseInt(b)).map(grade => (
-                    <React.Fragment key={`grade-group-${grade}`}><p className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Grade {grade}</p>{groupedSalaryGrades[parseInt(grade)].map(sg => (<SelectItem key={sg.id} value={sg.id}>Step {sg.step} - SDG {sg.amount.toLocaleString()}</SelectItem>))}</React.Fragment>
-                ))}
-            </SelectContent></Select><FormMessage />
-            </FormItem>
-        )}/>
-
-        <FormField control={form.control} name="hireDate" render={({ field }) => (
-            <FormItem className="flex flex-col col-span-4"><FormLabel>Hire Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal',!field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date('1900-01-01')} initialFocus /></PopoverContent></Popover><FormMessage />
-            </FormItem>
-        )}/>
-        <Button type="submit" className="col-span-4">Save Changes</Button>
+        <Button type="submit" className="w-full !mt-8">Save Changes</Button>
       </form>
     </Form>
   );
