@@ -19,7 +19,7 @@ import { Separator } from "@/components/ui/separator";
 
 const SummaryRow = ({ label, value, isTotal = false }: { label: string; value: number | undefined; isTotal?: boolean }) => (
     <div className={`flex justify-between items-center py-1.5 ${isTotal ? 'text-base font-semibold border-t mt-2 pt-2' : 'text-sm'}`}>
-        <span className="text-muted-foreground">{label}</span>
+        <span className="text-muted-foreground">{label.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}</span>
         <span>{(value || 0).toLocaleString()} SDG</span>
     </div>
 );
@@ -49,9 +49,12 @@ export default function PayrollPage() {
   
   const advancesQuery = useMemoFirebase(() => query(collection(firestore, 'advances'), where('status', '==', 'Pending')), [firestore]);
   const { data: advancesData, isLoading: advancesLoading } = useCollection<any>(advancesQuery);
+  
+  const payrollComponentsQuery = useMemoFirebase(() => collection(firestore, 'payroll_components'), [firestore]);
+  const { data: payrollComponentsData, isLoading: payrollComponentsLoading } = useCollection<any>(payrollComponentsQuery);
 
 
-  const isLoading = payrollRunsLoading || employeesLoading || salaryGradesLoading || settingsLoading || jobTitlesLoading || advancesLoading;
+  const isLoading = payrollRunsLoading || employeesLoading || salaryGradesLoading || settingsLoading || jobTitlesLoading || advancesLoading || payrollComponentsLoading;
 
   const { lastPayrollRun, nextPayrollDate, payrollHistory } = React.useMemo(() => {
     if (!payrollRunsData) {
@@ -93,8 +96,6 @@ export default function PayrollPage() {
   }, [payrollRunsData]);
 
   const lastPayrollPeriod = lastPayrollRun ? format(lastPayrollRun.paymentDate.toDate ? lastPayrollRun.paymentDate.toDate() : new Date(lastPayrollRun.paymentDate), "MMMM yyyy") : "N/A";
-  const lastRunTotalDeductions = lastPayrollRun ? Object.values(lastPayrollRun.totalDeductions || {}).reduce((a: number, b: any) => a + b, 0) : 0;
-
 
   const handleRunPayroll = async () => {
     setIsPayrollRunning(true);
@@ -111,6 +112,7 @@ export default function PayrollPage() {
         socialSecurityRate: 0,
         taxRate: 0,
     };
+    const payrollComponents = payrollComponentsData || [];
 
     try {
         const newRunRef = doc(collection(firestore, 'payroll_runs'));
@@ -130,8 +132,8 @@ export default function PayrollPage() {
         const monthAttendances = attendanceSnapshot.docs.map(d => d.data());
 
         let totalRunBasicSalary = 0;
-        const totalRunEarnings = { costOfLiving: 0, transportation: 0, housing: 0, natureOfWork: 0, clothing: 0, books: 0, infection: 0, special: 0 };
-        const totalRunDeductions = { socialSecurity: 0, tax: 0, advances: 0, absences: 0 };
+        const totalRunEarnings: { [key: string]: number } = {};
+        const totalRunDeductions: { [key: string]: number } = {};
         let totalRunGrossSalary = 0;
         let totalRunNetSalary = 0;
 
@@ -146,7 +148,8 @@ export default function PayrollPage() {
             const jobAllowances = jobTitle?.allowances || {};
             
             const basicSalary = salaryGrade.amount;
-            const earnings = {
+            
+            const earnings: { [key: string]: number } = {
                 costOfLiving: basicSalary * ((effectiveSettings.costOfLivingRate || 0) / 100),
                 transportation: effectiveSettings.transportationAllowance || 0,
                 housing: effectiveSettings.housingAllowance || 0,
@@ -156,20 +159,41 @@ export default function PayrollPage() {
                 infection: jobAllowances.infection || 0,
                 special: jobAllowances.special || 0
             };
-            const totalEarnings = Object.values(earnings).reduce((sum, val) => sum + (val || 0), 0);
-            const grossSalary = basicSalary + totalEarnings;
             
             const dailySalary = basicSalary / 30;
             const absencesCount = monthAttendances.filter(att => att.employeeId === emp.id && att.status === 'Absent').length;
             const employeeAdvances = (advancesData || []).filter(adv => adv.employeeId === emp.id);
             const advancesTotal = employeeAdvances.reduce((sum, adv) => sum + adv.amount, 0);
             
-            const deductions = {
-                socialSecurity: grossSalary * ((effectiveSettings.socialSecurityRate || 0) / 100),
-                tax: grossSalary * ((effectiveSettings.taxRate || 0) / 100),
+            const deductions: { [key: string]: number } = {
+                socialSecurity: 0,
+                tax: 0,
                 advances: advancesTotal,
                 absences: absencesCount * dailySalary,
             };
+
+            // Apply dynamic components
+            for (const component of payrollComponents) {
+                let amount = 0;
+                if (component.calculationType === 'Fixed Amount') {
+                    amount = component.value || 0;
+                } else if (component.calculationType === 'Percentage of Basic') {
+                    amount = basicSalary * ((component.value || 0) / 100);
+                }
+
+                if (component.type === 'Earning') {
+                    earnings[component.name] = (earnings[component.name] || 0) + amount;
+                } else {
+                    deductions[component.name] = (deductions[component.name] || 0) + amount;
+                }
+            }
+            
+            const totalEarnings = Object.values(earnings).reduce((sum, val) => sum + (val || 0), 0);
+            const grossSalary = basicSalary + totalEarnings;
+            
+            deductions.socialSecurity = grossSalary * ((effectiveSettings.socialSecurityRate || 0) / 100);
+            deductions.tax = grossSalary * ((effectiveSettings.taxRate || 0) / 100);
+            
             const totalDeductions = Object.values(deductions).reduce((sum, val) => sum + (val || 0), 0);
             const netSalary = grossSalary - totalDeductions;
             
@@ -189,8 +213,8 @@ export default function PayrollPage() {
             });
 
             totalRunBasicSalary += basicSalary;
-            Object.keys(totalRunEarnings).forEach(key => { (totalRunEarnings as any)[key] += (earnings as any)[key] || 0; });
-            Object.keys(totalRunDeductions).forEach(key => { (totalRunDeductions as any)[key] += (deductions as any)[key] || 0; });
+            Object.keys(earnings).forEach(key => { totalRunEarnings[key] = (totalRunEarnings[key] || 0) + (earnings[key] || 0) });
+            Object.keys(deductions).forEach(key => { totalRunDeductions[key] = (totalRunDeductions[key] || 0) + (deductions[key] || 0) });
             totalRunGrossSalary += grossSalary;
             totalRunNetSalary += netSalary;
 
@@ -204,11 +228,11 @@ export default function PayrollPage() {
             id: payrollRunId,
             paymentDate,
             employeeCount: activeEmployees.length,
-            totalBasicSalary: totalRunBasicSalary,
-            totalEarnings: totalRunEarnings,
-            totalGrossSalary: totalRunGrossSalary,
-            totalDeductions: totalRunDeductions,
-            totalNetSalary: totalRunNetSalary,
+            totalBasicSalary,
+            totalEarnings,
+            totalGrossSalary,
+            totalDeductions,
+            totalNetSalary,
         });
 
         await batch.commit();
@@ -227,6 +251,9 @@ export default function PayrollPage() {
         setIsPayrollRunning(false);
     }
   };
+  
+  const lastRunTotalDeductions = lastPayrollRun ? Object.values(lastPayrollRun.totalDeductions || {}).reduce((a: number, b: any) => a + b, 0) : 0;
+  const lastRunTotalEarnings = lastPayrollRun ? Object.values(lastPayrollRun.totalEarnings || {}).reduce((a: number, b: any) => a + b, 0) : 0;
 
 
   return (
@@ -267,22 +294,16 @@ export default function PayrollPage() {
                         <div className="space-y-1">
                             <h4 className="font-semibold text-lg mb-2">Earnings</h4>
                             <SummaryRow label="Basic Salary" value={lastPayrollRun.totalBasicSalary} />
-                            <SummaryRow label="Cost of Living" value={lastPayrollRun.totalEarnings?.costOfLiving} />
-                            <SummaryRow label="Transportation" value={lastPayrollRun.totalEarnings?.transportation} />
-                            <SummaryRow label="Housing" value={lastPayrollRun.totalEarnings?.housing} />
-                            <SummaryRow label="Nature of Work" value={lastPayrollRun.totalEarnings?.natureOfWork} />
-                            <SummaryRow label="Clothing" value={lastPayrollRun.totalEarnings?.clothing} />
-                            <SummaryRow label="Books" value={lastPayrollRun.totalEarnings?.books} />
-                            <SummaryRow label="Infection" value={lastPayrollRun.totalEarnings?.infection} />
-                            <SummaryRow label="Special" value={lastPayrollRun.totalEarnings?.special} />
+                            {Object.entries(lastPayrollRun.totalEarnings || {}).map(([key, value]) => (
+                               <SummaryRow key={key} label={key} value={value as number} />
+                            ))}
                              <SummaryRow label="Total Gross Salary" value={lastPayrollRun.totalGrossSalary} isTotal />
                         </div>
                         <div className="space-y-1">
                             <h4 className="font-semibold text-lg mb-2">Deductions</h4>
-                            <SummaryRow label="Social Security" value={lastPayrollRun.totalDeductions?.socialSecurity} />
-                            <SummaryRow label="Tax" value={lastPayrollRun.totalDeductions?.tax} />
-                            <SummaryRow label="Absences" value={lastPayrollRun.totalDeductions?.absences} />
-                            <SummaryRow label="Advances" value={lastPayrollRun.totalDeductions?.advances} />
+                             {Object.entries(lastPayrollRun.totalDeductions || {}).map(([key, value]) => (
+                               <SummaryRow key={key} label={key} value={value as number} />
+                            ))}
                             <SummaryRow label="Total Deductions" value={lastRunTotalDeductions} isTotal />
                         </div>
                         <div className="space-y-1 md:pl-4">
@@ -368,5 +389,3 @@ export default function PayrollPage() {
     </div>
   );
 }
-
-    

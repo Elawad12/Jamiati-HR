@@ -550,6 +550,49 @@
         "date",
         "status"
       ]
+    },
+    "PayrollComponent": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PayrollComponent",
+      "type": "object",
+      "description": "Represents a dynamic earning or deduction component that can be applied during payroll runs.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the payroll component."
+        },
+        "name": {
+          "type": "string",
+          "description": "The display name of the component (e.g., 'Holiday Bonus', 'Union Fees')."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "Earning",
+            "Deduction"
+          ],
+          "description": "Specifies if the component is an earning or a deduction."
+        },
+        "calculationType": {
+          "type": "string",
+          "enum": [
+            "Fixed Amount",
+            "Percentage of Basic"
+          ],
+          "description": "The method used to calculate the component's value."
+        },
+        "value": {
+          "type": "number",
+          "description": "The fixed amount or percentage value (e.g., 500 for a fixed amount, or 5 for 5%)."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "calculationType",
+        "value"
+      ]
     }
   },
   "auth": {
@@ -751,10 +794,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/payroll_components/{componentId}",
+        "definition": {
+          "entityName": "PayrollComponent",
+          "schema": {
+            "$ref": "#/backend/entities/PayrollComponent"
+          },
+          "description": "Stores dynamic payroll components (earnings and deductions).",
+          "params": [
+            {
+              "name": "componentId",
+              "description": "The unique identifier of the payroll component."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "The Firestore data structure has been updated to support a more detailed payroll system. The 'Payroll' entity was renamed to 'PayrollRun' for clarity. New entities 'PayrollSlip' and 'Advance' have been introduced to store detailed payroll calculations per employee and to manage salary advances, respectively. The 'JobTitle' entity now includes an 'allowances' object for role-specific benefits. The 'GeneralSettings' entity was updated to include configurable rates for general allowances and deductions, replacing the single 'deductionRate' with more specific fields like 'socialSecurityRate' and 'taxRate'. The firestore structure reflects these new collections and renames, ensuring a scalable and organized database schema for the enhanced HR system.\n"
+    "reasoning": "The Firestore data structure has been updated to support a more detailed payroll system. The 'Payroll' entity was renamed to 'PayrollRun' for clarity. New entities 'PayrollSlip' and 'Advance' have been introduced to store detailed payroll calculations per employee and to manage salary advances, respectively. The 'JobTitle' entity now includes an 'allowances' object for role-specific benefits. The 'GeneralSettings' entity was updated to include configurable rates for general allowances and deductions, replacing the single 'deductionRate' with more specific fields like 'socialSecurityRate' and 'taxRate'. A new 'PayrollComponent' entity was added to allow dynamic creation of earnings and deductions. The firestore structure reflects these new collections and renames, ensuring a scalable and organized database schema for the enhanced HR system.\n"
   }
 }
-
-    

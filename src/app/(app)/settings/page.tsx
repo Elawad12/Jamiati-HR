@@ -46,6 +46,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from 'date-fns';
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 const generalSettingsSchema = z.object({
@@ -89,6 +90,13 @@ const roleSchema = z.object({
   }),
 });
 
+const payrollComponentSchema = z.object({
+  name: z.string().min(1, "Component name is required."),
+  type: z.enum(["Earning", "Deduction"]),
+  calculationType: z.enum(["Fixed Amount", "Percentage of Basic"]),
+  value: z.coerce.number().min(0, "Value cannot be negative."),
+});
+
 const availablePermissions = [
   { id: 'manage_employees', label: 'Manage Employees (Add, Edit, Delete)' },
   { id: 'view_employees', label: 'View Employees' },
@@ -113,6 +121,8 @@ export default function SettingsPage() {
     editSalaryGrade: false,
     addRole: false,
     editRole: false,
+    addPayrollComponent: false,
+    editPayrollComponent: false,
     deleteConfirmation: false,
   });
   
@@ -121,7 +131,8 @@ export default function SettingsPage() {
     jobTitle: null as any | null,
     salaryGrade: null as any | null,
     role: null as any | null,
-    itemToDelete: null as {id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role'} | null
+    payrollComponent: null as any | null,
+    itemToDelete: null as {id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role' | 'payrollComponent'} | null
   });
 
   const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
@@ -142,7 +153,10 @@ export default function SettingsPage() {
   const backupLogsQuery = useMemoFirebase(() => collection(firestore, 'backup_logs'), [firestore]);
   const { data: backupLogsData, isLoading: backupLogsLoading } = useCollection<any>(backupLogsQuery);
 
-  const isLoading = salaryGradesLoading || rolesLoading || settingsLoading || departmentsLoading || jobTitlesLoading || backupLogsLoading;
+  const payrollComponentsQuery = useMemoFirebase(() => collection(firestore, 'payroll_components'), [firestore]);
+  const { data: payrollComponentsData, isLoading: payrollComponentsLoading } = useCollection<any>(payrollComponentsQuery);
+
+  const isLoading = salaryGradesLoading || rolesLoading || settingsLoading || departmentsLoading || jobTitlesLoading || backupLogsLoading || payrollComponentsLoading;
 
   const generalSettingsForm = useForm<GeneralSettingsForm>({
     resolver: zodResolver(generalSettingsSchema),
@@ -173,24 +187,26 @@ export default function SettingsPage() {
   const jobTitleForm = useGenericForm(jobTitleSchema, { title: "", description: "", allowances: {} });
   const salaryGradeForm = useGenericForm(salaryGradeSchema, { grade: undefined, step: undefined, amount: undefined });
   const roleForm = useGenericForm(roleSchema, { name: "", permissions: [] });
+  const payrollComponentForm = useGenericForm(payrollComponentSchema, { name: "", value: undefined });
 
   const editDepartmentForm = useGenericForm(departmentSchema, {});
   const editJobTitleForm = useGenericForm(jobTitleSchema, {});
   const editSalaryGradeForm = useGenericForm(salaryGradeSchema, {});
   const editRoleForm = useGenericForm(roleSchema, {});
+  const editPayrollComponentForm = useGenericForm(payrollComponentSchema, {});
 
   const openDialog = (dialog: keyof typeof dialogs, state = true) => setDialogs(prev => ({...prev, [dialog]: state}));
   const closeDialog = (dialog: keyof typeof dialogs) => setDialogs(prev => ({...prev, [dialog]: false}));
   
   // Handlers
-  const handleEditRequest = (item: any, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role') => {
+  const handleEditRequest = (item: any, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role' | 'payrollComponent') => {
     setSelectedItems(prev => ({ ...prev, [type]: item }));
-    const form = { department: editDepartmentForm, jobTitle: editJobTitleForm, salaryGrade: editSalaryGradeForm, role: editRoleForm }[type];
+    const form = { department: editDepartmentForm, jobTitle: editJobTitleForm, salaryGrade: editSalaryGradeForm, role: editRoleForm, payrollComponent: editPayrollComponentForm }[type];
     form.reset(item);
     openDialog(`edit${type.charAt(0).toUpperCase() + type.slice(1)}` as any);
   };
   
-  const handleDeleteRequest = (id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role') => {
+  const handleDeleteRequest = (id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role' | 'payrollComponent') => {
     setSelectedItems(prev => ({...prev, itemToDelete: { id, name, type }}));
     openDialog('deleteConfirmation');
   };
@@ -198,17 +214,17 @@ export default function SettingsPage() {
   const handleConfirmDelete = () => {
     const { itemToDelete } = selectedItems;
     if (!itemToDelete || !firestore) return;
-    const collectionMap = { department: 'departments', jobTitle: 'job_titles', salaryGrade: 'salary_grades', role: 'roles' };
+    const collectionMap = { department: 'departments', jobTitle: 'job_titles', salaryGrade: 'salary_grades', role: 'roles', payrollComponent: 'payroll_components' };
     const docRef = doc(firestore, collectionMap[itemToDelete.type], itemToDelete.id);
     deleteDocumentNonBlocking(docRef);
     toast({ variant: "destructive", title: `${itemToDelete.type} Deleted`, description: `"${itemToDelete.name}" has been deleted.` });
     closeDialog('deleteConfirmation');
   };
 
-  const handleAddOrUpdate = (action: 'add' | 'update', type: 'department' | 'jobTitle' | 'salaryGrade' | 'role') => (values: any) => {
-    const collectionMap = { department: 'departments', jobTitle: 'job_titles', salaryGrade: 'salary_grades', role: 'roles' };
+  const handleAddOrUpdate = (action: 'add' | 'update', type: 'department' | 'jobTitle' | 'salaryGrade' | 'role' | 'payrollComponent') => (values: any) => {
+    const collectionMap = { department: 'departments', jobTitle: 'job_titles', salaryGrade: 'salary_grades', role: 'roles', payrollComponent: 'payroll_components' };
     const collectionName = collectionMap[type];
-    const form = { department: departmentForm, jobTitle: jobTitleForm, salaryGrade: salaryGradeForm, role: roleForm }[type];
+    const form = { department: departmentForm, jobTitle: jobTitleForm, salaryGrade: salaryGradeForm, role: roleForm, payrollComponent: payrollComponentForm }[type];
     
     if (action === 'add') {
       addDocumentNonBlocking(collection(firestore, collectionName), values);
@@ -296,16 +312,27 @@ export default function SettingsPage() {
     </form></Form>
   );
 
+  const PayrollComponentForm = ({ form, onSubmit }: { form: any, onSubmit: any }) => (
+    <Form {...form}><form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Component Name</FormLabel><FormControl><Input placeholder="e.g., Holiday Bonus" {...field} /></FormControl><FormMessage /></FormItem>)}/>
+      <FormField control={form.control} name="type" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a type" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Earning">Earning</SelectItem><SelectItem value="Deduction">Deduction</SelectItem></SelectContent></Select><FormMessage /></FormItem>)}/>
+      <FormField control={form.control} name="calculationType" render={({ field }) => (<FormItem><FormLabel>Calculation Type</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a calculation type" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Fixed Amount">Fixed Amount</SelectItem><SelectItem value="Percentage of Basic">Percentage of Basic</SelectItem></SelectContent></Select><FormMessage /></FormItem>)}/>
+      <FormField control={form.control} name="value" render={({ field }) => (<FormItem><FormLabel>Value</FormLabel><FormControl><Input type="number" placeholder="e.g., 500 or 5 for 5%" {...field} /></FormControl><FormDescription>Enter a fixed amount or a percentage value.</FormDescription><FormMessage /></FormItem>)}/>
+      <Button type="submit">Save</Button>
+    </form></Form>
+  );
+
 
   return (
     <>
       <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
         <PageHeader title="Settings" />
         <Tabs defaultValue="general">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 md:w-auto">
+          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 md:w-auto">
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="organization">Organization</TabsTrigger>
             <TabsTrigger value="salary">Salary Structure</TabsTrigger>
+            <TabsTrigger value="components">Payroll Items</TabsTrigger>
             <TabsTrigger value="roles">Roles</TabsTrigger>
             <TabsTrigger value="backup">Backup</TabsTrigger>
           </TabsList>
@@ -385,6 +412,32 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </TabsContent>
+
+          <TabsContent value="components">
+            <Card>
+              <CardHeader className="flex flex-row items-start justify-between">
+                <div className="space-y-1.5"><CardTitle>Manage Payroll Items</CardTitle><CardDescription>Add, edit, or remove dynamic earnings and deductions.</CardDescription></div>
+                <Button size="sm" onClick={() => openDialog('addPayrollComponent')}>Add Item</Button>
+              </CardHeader>
+              <CardContent>
+                 <Table>
+                    <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Type</TableHead><TableHead>Calculation</TableHead><TableHead>Value</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
+                    <TableBody>
+                      {payrollComponentsLoading ? [...Array(3)].map((_,i) => <TableRow key={i}><TableCell><Skeleton className="h-4 w-24" /></TableCell><TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell><TableCell><Skeleton className="h-4 w-32" /></TableCell><TableCell><Skeleton className="h-4 w-20" /></TableCell><TableCell><Skeleton className="h-8 w-8" /></TableCell></TableRow>) :
+                       payrollComponentsData?.length ? payrollComponentsData.map(item => (
+                          <TableRow key={item.id}>
+                            <TableCell className="font-medium">{item.name}</TableCell>
+                            <TableCell><Badge variant={item.type === 'Earning' ? 'secondary' : 'outline'}>{item.type}</Badge></TableCell>
+                            <TableCell>{item.calculationType}</TableCell>
+                            <TableCell>{item.value}{item.calculationType.includes('Percentage') ? '%' : ' SDG'}</TableCell>
+                            <TableCell className="text-right"><div className="flex justify-end"><Button variant="ghost" size="icon" onClick={() => handleEditRequest(item, 'payrollComponent')}><FilePenLine className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => handleDeleteRequest(item.id, item.name, 'payrollComponent')}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></TableCell>
+                          </TableRow>
+                       )) : <TableRow><TableCell colSpan={5} className="text-center h-24">No payroll items found.</TableCell></TableRow>}
+                    </TableBody>
+                 </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
           
           <TabsContent value="roles">
             <Card>
@@ -427,6 +480,8 @@ export default function SettingsPage() {
       <Dialog open={dialogs.editSalaryGrade} onOpenChange={(isOpen) => !isOpen && closeDialog('editSalaryGrade')}><DialogContent><DialogHeader><DialogTitle>Edit Salary Grade</DialogTitle></DialogHeader><SalaryGradeForm form={editSalaryGradeForm} onSubmit={handleAddOrUpdate('update', 'salaryGrade')} /></DialogContent></Dialog>
       <Dialog open={dialogs.addRole} onOpenChange={(isOpen) => !isOpen && closeDialog('addRole')}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Add New Role</DialogTitle></DialogHeader><RoleForm form={roleForm} onSubmit={handleAddOrUpdate('add', 'role')} /></DialogContent></Dialog>
       <Dialog open={dialogs.editRole} onOpenChange={(isOpen) => !isOpen && closeDialog('editRole')}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Edit Role</DialogTitle></DialogHeader><RoleForm form={editRoleForm} onSubmit={handleAddOrUpdate('update', 'role')} /></DialogContent></Dialog>
+      <Dialog open={dialogs.addPayrollComponent} onOpenChange={(isOpen) => !isOpen && closeDialog('addPayrollComponent')}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Add Payroll Item</DialogTitle></DialogHeader><PayrollComponentForm form={payrollComponentForm} onSubmit={handleAddOrUpdate('add', 'payrollComponent')} /></DialogContent></Dialog>
+      <Dialog open={dialogs.editPayrollComponent} onOpenChange={(isOpen) => !isOpen && closeDialog('editPayrollComponent')}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Edit Payroll Item</DialogTitle></DialogHeader><PayrollComponentForm form={editPayrollComponentForm} onSubmit={handleAddOrUpdate('update', 'payrollComponent')} /></DialogContent></Dialog>
 
       <AlertDialog open={dialogs.deleteConfirmation} onOpenChange={(isOpen) => !isOpen && closeDialog('deleteConfirmation')}>
         <AlertDialogContent>
