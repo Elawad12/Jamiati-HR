@@ -5,6 +5,7 @@ import {
   Search,
   Trash2,
   UserCog,
+  UserPlus,
 } from "lucide-react";
 import React from "react";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -50,8 +52,10 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { EditUserForm } from "@/components/edit-user-form";
 import { Badge } from "@/components/ui/badge";
+import { AddUserForm } from "@/components/add-user-form";
 
 export default function UsersPage() {
+  const [addDialogOpen, setAddDialogOpen] = React.useState(false);
   const [editDialogOpen, setEditDialogOpen] = React.useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [selectedUser, setSelectedUser] = React.useState<any | null>(null);
@@ -116,7 +120,24 @@ export default function UsersPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-      <PageHeader title="User Management" />
+      <PageHeader title="User Management">
+         <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <UserPlus className="mr-2 h-4 w-4" /> Add User
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Add New User</DialogTitle>
+              <DialogDescription>
+                  Create a new user account and set an initial password.
+              </DialogDescription>
+            </DialogHeader>
+            <AddUserForm onSuccess={() => setAddDialogOpen(false)} />
+          </DialogContent>
+        </Dialog>
+      </PageHeader>
       <Card>
         <CardHeader>
           <CardTitle>System Users</CardTitle>
