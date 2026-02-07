@@ -4,6 +4,7 @@ import {
   signInAnonymously,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
 } from 'firebase/auth';
 import { toast } from '@/hooks/use-toast';
 
@@ -75,5 +76,23 @@ export function initiateEmailSignIn(authInstance: Auth, email: string, password:
                 description: getAuthErrorMessage(signInError),
             });
         }
+    });
+}
+
+/** Initiate password reset email (non-blocking). */
+export function initiatePasswordReset(authInstance: Auth, email: string): void {
+  sendPasswordResetEmail(authInstance, email)
+    .then(() => {
+        toast({
+            title: 'Password Reset Email Sent',
+            description: 'Please check your inbox for instructions to reset your password.',
+        });
+    })
+    .catch((error) => {
+        toast({
+            variant: 'destructive',
+            title: 'Password Reset Failed',
+            description: getAuthErrorMessage(error),
+        });
     });
 }
