@@ -130,6 +130,19 @@ export function AddEmployeeForm({ departments, jobTitles, salaryGrades, onSucces
         />
         <FormField
           control={form.control}
+          name="phoneNumber"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Phone Number (Optional)</FormLabel>
+              <FormControl>
+                <Input placeholder="e.g. +249 91 234 5678" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
           name="departmentId"
           render={({ field }) => (
             <FormItem>
