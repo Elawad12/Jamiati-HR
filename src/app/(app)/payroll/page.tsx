@@ -122,6 +122,8 @@ export default function PayrollPage() {
         let totalRunGrossSalary = 0;
         let totalRunDeductions = 0;
         let totalRunNetSalary = 0;
+        let totalRunBasicSalary = 0;
+        let totalRunAllowances = 0;
 
         const activeEmployees = employeesData.filter(e => e.status === 'Active');
         const batch = writeBatch(firestore);
@@ -145,7 +147,7 @@ export default function PayrollPage() {
                 infection: jobAllowances.infection || 0,
                 special: jobAllowances.special || 0
             };
-            const totalEarnings = Object.values(earnings).reduce((sum, val) => sum + val, 0);
+            const totalEarnings = Object.values(earnings).reduce((sum, val) => sum + (val || 0), 0);
             const grossSalary = basicSalary + totalEarnings;
             
             // Deductions
@@ -160,7 +162,7 @@ export default function PayrollPage() {
                 advances: advancesTotal,
                 absences: absences * dailySalary,
             };
-            const totalDeductions = Object.values(deductions).reduce((sum, val) => sum + val, 0);
+            const totalDeductions = Object.values(deductions).reduce((sum, val) => sum + (val || 0), 0);
             const netSalary = grossSalary - totalDeductions;
             
             // Create payroll slip
@@ -183,6 +185,8 @@ export default function PayrollPage() {
             totalRunGrossSalary += grossSalary;
             totalRunDeductions += totalDeductions;
             totalRunNetSalary += netSalary;
+            totalRunBasicSalary += basicSalary;
+            totalRunAllowances += totalEarnings;
 
             // Mark advances as repaid
             employeeAdvances.forEach(adv => {
@@ -199,6 +203,8 @@ export default function PayrollPage() {
             deductions: totalRunDeductions,
             netSalary: totalRunNetSalary,
             employeeCount: activeEmployees.length,
+            totalBasicSalary: totalRunBasicSalary,
+            totalAllowances: totalRunAllowances,
         });
 
         await batch.commit();
@@ -242,11 +248,11 @@ export default function PayrollPage() {
           </AlertDialogContent>
         </AlertDialog>
       </PageHeader>
-       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Last Gross Salary</CardDescription>
-            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-3xl">SDG {(lastPayrollRun?.grossSalary || 0).toLocaleString()}</CardTitle>}
+            <CardDescription>Last Basic Salary</CardDescription>
+            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">SDG {(lastPayrollRun?.totalBasicSalary || 0).toLocaleString()}</CardTitle>}
           </CardHeader>
           <CardContent>
              {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
@@ -254,8 +260,26 @@ export default function PayrollPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Last Deductions</CardDescription>
-            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-3xl">SDG {(lastPayrollRun?.deductions || 0).toLocaleString()}</CardTitle>}
+            <CardDescription>Last Total Allowances</CardDescription>
+            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">SDG {(lastPayrollRun?.totalAllowances || 0).toLocaleString()}</CardTitle>}
+          </CardHeader>
+          <CardContent>
+             {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
+          </CardContent>
+        </Card>
+         <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Last Gross Salary</CardDescription>
+            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">SDG {(lastPayrollRun?.grossSalary || 0).toLocaleString()}</CardTitle>}
+          </CardHeader>
+          <CardContent>
+             {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Last Total Deductions</CardDescription>
+            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">SDG {(lastPayrollRun?.deductions || 0).toLocaleString()}</CardTitle>}
           </CardHeader>
           <CardContent>
              {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
@@ -264,7 +288,7 @@ export default function PayrollPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Last Net Salary</CardDescription>
-            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-3xl">SDG {(lastPayrollRun?.netSalary || 0).toLocaleString()}</CardTitle>}
+            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">SDG {(lastPayrollRun?.netSalary || 0).toLocaleString()}</CardTitle>}
           </CardHeader>
           <CardContent>
              {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
@@ -273,7 +297,7 @@ export default function PayrollPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Next Payroll Date</CardDescription>
-             {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-3xl">{nextPayrollDate}</CardTitle>}
+             {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-2xl">{nextPayrollDate}</CardTitle>}
           </CardHeader>
           <CardContent>
             <div className="text-xs text-muted-foreground">Scheduled run</div>

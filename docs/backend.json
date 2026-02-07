@@ -198,6 +198,14 @@
         "employeeCount": {
           "type": "number",
           "description": "The number of employees included in this payroll run."
+        },
+        "totalBasicSalary": {
+          "type": "number",
+          "description": "The total basic salary for all employees in this run."
+        },
+        "totalAllowances": {
+          "type": "number",
+          "description": "The total of all allowances for all employees in this run."
         }
       },
       "required": [
