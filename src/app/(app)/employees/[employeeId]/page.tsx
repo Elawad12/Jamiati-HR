@@ -1,7 +1,7 @@
 "use client";
 
 import { useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase";
-import { doc, collection } from "firebase/firestore";
+import { doc, collection, query, where } from "firebase/firestore";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +13,9 @@ import { ArrowLeft, Mail, Phone, Building, Calendar, Wallet, Briefcase, Cake, Fi
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { format } from "date-fns";
 import { useMemo } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
 
 export default function EmployeeProfilePage({ params }: { params: { employeeId: string } }) {
   const { employeeId } = params;
@@ -30,7 +33,13 @@ export default function EmployeeProfilePage({ params }: { params: { employeeId: 
   const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
   const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
   
-  const isLoading = employeeLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading;
+  const advancesQuery = useMemoFirebase(() => query(collection(firestore, "advances"), where("employeeId", "==", employeeId)), [firestore, employeeId]);
+  const { data: advancesData, isLoading: advancesLoading } = useCollection<any>(advancesQuery);
+
+  const attendanceQuery = useMemoFirebase(() => query(collection(firestore, "attendances"), where("employeeId", "==", employeeId)), [firestore, employeeId]);
+  const { data: attendanceData, isLoading: attendanceLoading } = useCollection<any>(attendanceQuery);
+  
+  const isLoading = employeeLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading || advancesLoading || attendanceLoading;
 
   const employeeDetails = useMemo(() => {
     if (!employeeData || !departmentsData || !jobTitlesData || !salaryGradesData) {
@@ -58,6 +67,16 @@ export default function EmployeeProfilePage({ params }: { params: { employeeId: 
       avatarHint: avatarPlaceholder?.imageHint,
     };
   }, [employeeData, departmentsData, jobTitlesData, salaryGradesData]);
+  
+  const sortedAdvances = useMemo(() => {
+    if (!advancesData) return [];
+    return [...advancesData].sort((a,b) => (b.date?.toDate() || 0) - (a.date?.toDate() || 0));
+  }, [advancesData]);
+
+  const sortedAttendance = useMemo(() => {
+      if (!attendanceData) return [];
+      return [...attendanceData].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [attendanceData]);
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
@@ -111,82 +130,169 @@ export default function EmployeeProfilePage({ params }: { params: { employeeId: 
                     {employeeDetails.status}
                 </Badge>
             </CardHeader>
-            <CardContent className="pt-6 grid gap-6 md:grid-cols-2">
-                <div className="space-y-4">
-                     <div className="flex items-start gap-3">
-                        <Fingerprint className="h-5 w-5 text-muted-foreground mt-1" />
-                        <div>
-                            <p className="text-sm text-muted-foreground">National ID</p>
-                            <p className="font-medium">{employeeDetails.nationalId}</p>
-                        </div>
-                    </div>
-                     <div className="flex items-start gap-3">
-                        <Cake className="h-5 w-5 text-muted-foreground mt-1" />
-                        <div>
-                            <p className="text-sm text-muted-foreground">Date of Birth</p>
-                            <p className="font-medium">{employeeDetails.dateOfBirth}</p>
-                        </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                        <Mail className="h-5 w-5 text-muted-foreground mt-1" />
-                        <div>
-                            <p className="text-sm text-muted-foreground">Email</p>
-                            <p className="font-medium">{employeeDetails.email}</p>
-                        </div>
-                    </div>
-                     <div className="flex items-start gap-3">
-                        <Phone className="h-5 w-5 text-muted-foreground mt-1" />
-                        <div>
-                            <p className="text-sm text-muted-foreground">Phone</p>
-                            <p className="font-medium">{employeeDetails.phoneNumber || 'N/A'}</p>
-                        </div>
-                    </div>
-                     <div className="flex items-start gap-3">
-                        <Home className="h-5 w-5 text-muted-foreground mt-1" />
-                        <div>
-                            <p className="text-sm text-muted-foreground">Address</p>
-                            <p className="font-medium">{employeeDetails.address || 'N/A'}</p>
-                        </div>
-                    </div>
+            
+            <Tabs defaultValue="details" className="w-full">
+                <div className="px-6 pt-4">
+                    <TabsList className="grid w-full grid-cols-3">
+                        <TabsTrigger value="details">Details</TabsTrigger>
+                        <TabsTrigger value="advances">Advances</TabsTrigger>
+                        <TabsTrigger value="attendance">Attendance</TabsTrigger>
+                    </TabsList>
                 </div>
-                <div className="space-y-4">
-                     <div className="flex items-start gap-3">
-                        <Building className="h-5 w-5 text-muted-foreground mt-1" />
-                        <div>
-                            <p className="text-sm text-muted-foreground">Department</p>
-                            <p className="font-medium">{employeeDetails.department}</p>
-                        </div>
-                    </div>
-                     <div className="flex items-start gap-3">
-                        <Briefcase className="h-5 w-5 text-muted-foreground mt-1" />
-                        <div>
-                            <p className="text-sm text-muted-foreground">Job Type</p>
-                            <p className="font-medium">{employeeDetails.jobType}</p>
-                        </div>
-                    </div>
-                     <div className="flex items-start gap-3">
-                        <GraduationCap className="h-5 w-5 text-muted-foreground mt-1" />
-                        <div>
-                            <p className="text-sm text-muted-foreground">Qualification</p>
-                            <p className="font-medium">{employeeDetails.qualification}</p>
-                        </div>
-                    </div>
-                     <div className="flex items-start gap-3">
-                        <Calendar className="h-5 w-5 text-muted-foreground mt-1" />
-                        <div>
-                            <p className="text-sm text-muted-foreground">Hire Date</p>
-                            <p className="font-medium">{employeeDetails.hireDate}</p>
-                        </div>
-                    </div>
-                     <div className="flex items-start gap-3">
-                        <Wallet className="h-5 w-5 text-muted-foreground mt-1" />
-                        <div>
-                            <p className="text-sm text-muted-foreground">Salary</p>
-                            <p className="font-medium">{employeeDetails.salary}</p>
-                        </div>
-                    </div>
-                </div>
-            </CardContent>
+                
+                <TabsContent value="details">
+                  <CardContent className="pt-6 grid gap-6 md:grid-cols-2">
+                      <div className="space-y-4">
+                          <div className="flex items-start gap-3">
+                              <Fingerprint className="h-5 w-5 text-muted-foreground mt-1" />
+                              <div>
+                                  <p className="text-sm text-muted-foreground">National ID</p>
+                                  <p className="font-medium">{employeeDetails.nationalId}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-3">
+                              <Cake className="h-5 w-5 text-muted-foreground mt-1" />
+                              <div>
+                                  <p className="text-sm text-muted-foreground">Date of Birth</p>
+                                  <p className="font-medium">{employeeDetails.dateOfBirth}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-3">
+                              <Mail className="h-5 w-5 text-muted-foreground mt-1" />
+                              <div>
+                                  <p className="text-sm text-muted-foreground">Email</p>
+                                  <p className="font-medium">{employeeDetails.email}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-3">
+                              <Phone className="h-5 w-5 text-muted-foreground mt-1" />
+                              <div>
+                                  <p className="text-sm text-muted-foreground">Phone</p>
+                                  <p className="font-medium">{employeeDetails.phoneNumber || 'N/A'}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-3">
+                              <Home className="h-5 w-5 text-muted-foreground mt-1" />
+                              <div>
+                                  <p className="text-sm text-muted-foreground">Address</p>
+                                  <p className="font-medium">{employeeDetails.address || 'N/A'}</p>
+                              </div>
+                          </div>
+                      </div>
+                      <div className="space-y-4">
+                          <div className="flex items-start gap-3">
+                              <Building className="h-5 w-5 text-muted-foreground mt-1" />
+                              <div>
+                                  <p className="text-sm text-muted-foreground">Department</p>
+                                  <p className="font-medium">{employeeDetails.department}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-3">
+                              <Briefcase className="h-5 w-5 text-muted-foreground mt-1" />
+                              <div>
+                                  <p className="text-sm text-muted-foreground">Job Type</p>
+                                  <p className="font-medium">{employeeDetails.jobType}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-3">
+                              <GraduationCap className="h-5 w-5 text-muted-foreground mt-1" />
+                              <div>
+                                  <p className="text-sm text-muted-foreground">Qualification</p>
+                                  <p className="font-medium">{employeeDetails.qualification}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-3">
+                              <Calendar className="h-5 w-5 text-muted-foreground mt-1" />
+                              <div>
+                                  <p className="text-sm text-muted-foreground">Hire Date</p>
+                                  <p className="font-medium">{employeeDetails.hireDate}</p>
+                              </div>
+                          </div>
+                          <div className="flex items-start gap-3">
+                              <Wallet className="h-5 w-5 text-muted-foreground mt-1" />
+                              <div>
+                                  <p className="text-sm text-muted-foreground">Salary</p>
+                                  <p className="font-medium">{employeeDetails.salary}</p>
+                              </div>
+                          </div>
+                      </div>
+                  </CardContent>
+                </TabsContent>
+
+                 <TabsContent value="advances">
+                    <CardContent className="pt-4">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Amount (SDG)</TableHead>
+                              <TableHead>Date</TableHead>
+                              <TableHead>Reason</TableHead>
+                              <TableHead>Status</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {advancesLoading ? [...Array(3)].map((_, i) => (
+                               <TableRow key={i}>
+                                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                                  <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
+                               </TableRow>
+                            )) : sortedAdvances.length > 0 ? (
+                              sortedAdvances.map((advance) => (
+                                <TableRow key={advance.id}>
+                                  <TableCell>{advance.amount.toLocaleString()}</TableCell>
+                                  <TableCell>{advance.date?.toDate ? format(advance.date.toDate(), "PPP") : "N/A"}</TableCell>
+                                  <TableCell>{advance.reason || '-'}</TableCell>
+                                  <TableCell>
+                                    <Badge variant={advance.status === "Pending" ? "outline" : "secondary"}>{advance.status}</Badge>
+                                  </TableCell>
+                                </TableRow>
+                              ))
+                            ) : (
+                              <TableRow>
+                                <TableCell colSpan={4} className="h-24 text-center">No advances found for this employee.</TableCell>
+                              </TableRow>
+                            )}
+                          </TableBody>
+                        </Table>
+                    </CardContent>
+                 </TabsContent>
+
+                 <TabsContent value="attendance">
+                    <CardContent className="pt-4">
+                       <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Date</TableHead>
+                              <TableHead>Status</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {attendanceLoading ? [...Array(5)].map((_, i) => (
+                              <TableRow key={i}>
+                                <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
+                              </TableRow>
+                            )) : sortedAttendance.length > 0 ? (
+                              sortedAttendance.map((att) => (
+                                <TableRow key={att.id}>
+                                  <TableCell>{format(new Date(att.date.replace(/-/g, '/')), "PPP")}</TableCell>
+                                  <TableCell>
+                                    <Badge variant={att.status === "Present" ? "secondary" : att.status === "Absent" ? "destructive" : "outline"}>{att.status}</Badge>
+                                  </TableCell>
+                                </TableRow>
+                              ))
+                            ) : (
+                               <TableRow>
+                                <TableCell colSpan={2} className="h-24 text-center">No attendance records found.</TableCell>
+                              </TableRow>
+                            )}
+                          </TableBody>
+                        </Table>
+                    </CardContent>
+                 </TabsContent>
+            </Tabs>
         </Card>
       ) : (
         <Card>
