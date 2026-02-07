@@ -3,7 +3,8 @@
 import {
   MoreHorizontal,
   PlusCircle,
-  Search
+  Search,
+  Trash2,
 } from "lucide-react";
 import React from "react";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -28,7 +30,7 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { useCollection, useFirestore, useMemoFirebase, updateDocumentNonBlocking } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -59,8 +61,10 @@ export default function EmployeesPage() {
   const [addDialogOpen, setAddDialogOpen] = React.useState(false);
   const [editDialogOpen, setEditDialogOpen] = React.useState(false);
   const [statusChangeDialogOpen, setStatusChangeDialogOpen] = React.useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<any | null>(null);
   const [employeeToToggle, setEmployeeToToggle] = React.useState<any | null>(null);
+  const [employeeToDelete, setEmployeeToDelete] = React.useState<any | null>(null);
   const [searchTerm, setSearchTerm] = React.useState("");
   const firestore = useFirestore();
   const router = useRouter();
@@ -102,6 +106,24 @@ export default function EmployeesPage() {
   const handleEdit = (employee: any) => {
     setSelectedEmployee(employee);
     setEditDialogOpen(true);
+  };
+  
+  const handleDeleteRequest = (employee: any) => {
+    setEmployeeToDelete(employee);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!employeeToDelete || !firestore) return;
+    const employeeDocRef = doc(firestore, 'employees', employeeToDelete.id);
+    deleteDocumentNonBlocking(employeeDocRef);
+    toast({
+        variant: "destructive",
+        title: "Employee Deleted",
+        description: `${employeeToDelete.name} has been permanently deleted.`,
+    });
+    setDeleteDialogOpen(false);
+    setEmployeeToDelete(null);
   };
 
   const handleViewProfile = (employeeId: string) => {
@@ -252,12 +274,16 @@ export default function EmployeesPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => handleEdit(employee)}>Edit</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleViewProfile(employee.id)}>View Profile</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleEdit(employee)}>Edit</DropdownMenuItem>
                             <DropdownMenuItem 
-                                className={employee.status === 'Active' ? "text-destructive" : ""}
                                 onClick={() => handleToggleStatusRequest(employee)}>
                               {employee.status === 'Active' ? 'Deactivate' : 'Activate'}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                             <DropdownMenuItem className="text-destructive" onClick={() => handleDeleteRequest(employee)}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -310,6 +336,22 @@ export default function EmployeesPage() {
             <AlertDialogFooter>
               <AlertDialogCancel onClick={() => setEmployeeToToggle(null)}>Cancel</AlertDialogCancel>
               <AlertDialogAction onClick={handleConfirmToggleStatus}>Confirm</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you sure you want to delete this employee?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the employee record for{" "}
+                <span className="font-semibold">{employeeToDelete?.name}</span>.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setEmployeeToDelete(null)}>Cancel</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={handleConfirmDelete}>Delete</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
