@@ -428,6 +428,15 @@
         "roleId": {
           "type": "string",
           "description": "Reference to Role. (Relationship: Role 1:N User)"
+        },
+        "forcePasswordChange": {
+          "type": "boolean",
+          "description": "If true, the user must change their password on the next login."
+        },
+        "passwordLastChanged": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The date the user last changed their password."
         }
       },
       "required": [

@@ -12,7 +12,8 @@ import {
   Loader,
   UserCog,
   CalendarCheck,
-  HandCoins
+  HandCoins,
+  KeyRound
 } from "lucide-react";
 import {
   SidebarProvider,
@@ -29,8 +30,8 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { useUser, useAuth, useFirestore } from "@/firebase";
-import { useRouter, useParams } from "next/navigation";
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { useRouter, useParams, usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { signOut } from "firebase/auth";
 import { collection, doc, getDocs, writeBatch } from "firebase/firestore";
@@ -63,8 +64,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const firestore = useFirestore();
   const router = useRouter();
   const params = useParams();
+  const pathname = usePathname();
   const lang = params.lang as Locale;
   const dict = useDictionary();
+
+  // Get user profile from firestore
+  const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<any>(userDocRef);
 
   const navItems = [
     { href: `/${lang}/dashboard`, icon: LayoutDashboard, label: dict.nav.dashboard },
@@ -80,8 +86,34 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push(`/${lang}/login`);
+      return;
     }
-  }, [isUserLoading, user, router, lang]);
+    
+    if (isUserLoading || isProfileLoading || !user || !userProfile) {
+        return;
+    }
+
+    const changePasswordPath = `/${lang}/change-password`;
+    
+    if (pathname === changePasswordPath) {
+        return;
+    }
+
+    if (userProfile.forcePasswordChange) {
+        router.push(changePasswordPath);
+        return;
+    }
+
+    if (userProfile.passwordLastChanged) {
+        const lastChanged = userProfile.passwordLastChanged.toDate();
+        const daysSinceChange = (new Date().getTime() - lastChanged.getTime()) / (1000 * 60 * 60 * 24);
+        if (daysSinceChange > 42) {
+            router.push(changePasswordPath);
+        }
+    } else {
+        router.push(changePasswordPath);
+    }
+  }, [isUserLoading, user, isProfileLoading, userProfile, router, lang, pathname]);
 
   // Seed initial roles if they don't exist
   useEffect(() => {
@@ -119,13 +151,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   
   const userAvatar = PlaceHolderImages.find(p => p.id === "user-avatar-1");
 
-  if (isUserLoading || !user) {
+  if (isUserLoading || isProfileLoading || !user) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader className="h-8 w-8 animate-spin" />
       </div>
     );
   }
+
+  // If user is being forced to change password, render a minimal layout
+  if (pathname === `/${lang}/change-password`) {
+    return <>{children}</>
+  }
+
 
   return (
     <SidebarProvider>
@@ -176,6 +214,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="w-56">
+                  <DropdownMenuItem onClick={() => router.push(`/${lang}/change-password`)}>
+                      <KeyRound className="mr-2 h-4 w-4" />
+                      <span>{dict.sidebar.changePassword}</span>
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleLogout}>
                       <LogOut className="mr-2 h-4 w-4" />
                       <span>{dict.common.logout}</span>

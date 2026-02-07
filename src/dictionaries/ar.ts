@@ -115,7 +115,7 @@ const dictionary = {
         "tabs": {
             "details": "التفاصيل",
             "advances": "السلفيات",
-            "attendance": "الحضور"
+            "attendance": "الحاضر"
         },
         "details": {
             "nationalId": "الرقم الوطني",
@@ -584,7 +584,21 @@ const dictionary = {
     },
     "sidebar": {
         "administrator": "مدير",
-        "changeLanguage": "تغيير اللغة"
+        "changeLanguage": "تغيير اللغة",
+        "changePassword": "تغيير كلمة المرور"
+    },
+    "changePassword": {
+        "title": "تغيير كلمة المرور",
+        "description": "لأسباب أمنية، يجب عليك تغيير كلمة المرور الخاصة بك.",
+        "currentPassword": "كلمة المرور الحالية",
+        "newPassword": "كلمة المرور الجديدة",
+        "confirmNewPassword": "تأكيد كلمة المرور الجديدة",
+        "passwordChangedSuccess": "تم تغيير كلمة المرور بنجاح",
+        "passwordChangedDescription": "تم تحديث كلمة مرورك. يتم الآن إعادة توجيهك.",
+        "reauthFailed": "فشل إعادة المصادقة",
+        "reauthFailedDescription": "كلمة المرور الحالية التي أدخلتها غير صحيحة. الرجاء المحاولة مرة أخرى.",
+        "updateFailed": "فشل التحديث",
+        "updateFailedDescription": "حدث خطأ أثناء تحديث كلمة المرور الخاصة بك. الرجاء المحاولة مرة أخرى."
     }
 };
 

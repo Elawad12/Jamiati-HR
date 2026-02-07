@@ -64,6 +64,8 @@ export function AddUserForm({ roles, onSuccess }: AddUserFormProps) {
         email: user.email,
         username: values.username || user.email?.split('@')[0] || `user_${user.uid.substring(0, 5)}`,
         roleId: values.roleId,
+        forcePasswordChange: true,
+        passwordLastChanged: null,
       };
 
       await setDoc(userDocRef, newUserDoc);

@@ -584,7 +584,21 @@ const dictionary = {
     },
     "sidebar": {
         "administrator": "Administrator",
-        "changeLanguage": "Change language"
+        "changeLanguage": "Change language",
+        "changePassword": "Change Password"
+    },
+    "changePassword": {
+        "title": "Change Password",
+        "description": "For security, you need to change your password.",
+        "currentPassword": "Current Password",
+        "newPassword": "New Password",
+        "confirmNewPassword": "Confirm New Password",
+        "passwordChangedSuccess": "Password Changed Successfully",
+        "passwordChangedDescription": "Your password has been updated. You are now being redirected.",
+        "reauthFailed": "Re-authentication Failed",
+        "reauthFailedDescription": "The current password you entered is incorrect. Please try again.",
+        "updateFailed": "Update Failed",
+        "updateFailedDescription": "An error occurred while updating your password. Please try again."
     }
 };
 
