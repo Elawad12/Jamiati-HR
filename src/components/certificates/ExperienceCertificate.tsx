@@ -9,8 +9,13 @@ export const ExperienceCertificate = ({ employee, settings }: { employee: any, s
 
     return (
         <div className="bg-white p-12 text-gray-800" dir="rtl">
-            <header className="text-center mb-12">
-                <h1 className="text-3xl font-bold">{universityName}</h1>
+            <header className="text-center mb-12 flex flex-col items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-16 w-16 text-gray-800">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                    <path d="M2 17l10 5 10-5"></path>
+                    <path d="M2 12l10 5 10-5"></path>
+                </svg>
+                <h1 className="text-3xl font-bold mt-4">{universityName}</h1>
                 <h2 className="text-2xl mt-2">إدارة الموارد البشرية</h2>
             </header>
 

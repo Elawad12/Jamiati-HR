@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  Building2,
   Users,
   LayoutDashboard,
   FileText,
@@ -81,9 +80,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Sidebar>
         <SidebarHeader>
           <div className="flex h-12 items-center gap-2 p-2">
-            <Building2 className="size-6 shrink-0 text-sidebar-primary" />
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-7 shrink-0 text-sidebar-primary">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+              <path d="M2 17l10 5 10-5"></path>
+              <path d="M2 12l10 5 10-5"></path>
+            </svg>
             <h1 className="text-xl font-bold text-sidebar-foreground group-data-[collapsible=icon]:hidden">
-              Jamiati HR
+              University HR
             </h1>
             <div className="flex-1" />
             <SidebarTrigger className="text-sidebar-foreground/70 hover:text-sidebar-foreground group-data-[collapsible=icon]:hidden" />

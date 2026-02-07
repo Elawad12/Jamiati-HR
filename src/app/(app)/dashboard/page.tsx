@@ -9,6 +9,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const chartConfig = {
   count: {
@@ -27,6 +28,9 @@ const chartConfig = {
 
 export default function DashboardPage() {
   const firestore = useFirestore();
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = React.useState(currentYear);
+  const years = Array.from({ length: 10 }, (_, i) => currentYear - i);
 
   const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
   const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
@@ -67,23 +71,30 @@ export default function DashboardPage() {
     if (!payrollRunsData) {
       return { totalPayroll: 0, salaryTrendData: [] };
     }
+    
+    const latestOverallPayroll = payrollRunsData.length > 0 
+      ? [...payrollRunsData].sort((a, b) => (b.paymentDate?.toDate ? b.paymentDate.toDate() : new Date(b.paymentDate)).getTime() - (a.paymentDate?.toDate ? a.paymentDate.toDate() : new Date(a.paymentDate)).getTime())[0]
+      : null;
+    const totalPayroll = latestOverallPayroll?.totalNetSalary || 0;
 
-    const sortedPayrolls = [...payrollRunsData].sort((a, b) => {
+    const yearFilteredPayrolls = payrollRunsData.filter(p => {
+        const pDate = p.paymentDate?.toDate ? p.paymentDate.toDate() : new Date(p.paymentDate);
+        return pDate.getFullYear() === selectedYear;
+    });
+
+    const sortedPayrolls = [...yearFilteredPayrolls].sort((a, b) => {
         const dateA = a.paymentDate?.toDate ? a.paymentDate.toDate() : new Date(a.paymentDate);
         const dateB = b.paymentDate?.toDate ? b.paymentDate.toDate() : new Date(b.paymentDate);
         return dateA.getTime() - dateB.getTime();
     });
-    
-    const latestPayroll = sortedPayrolls.length > 0 ? sortedPayrolls[sortedPayrolls.length - 1] : null;
-    const totalPayroll = latestPayroll?.netSalary || 0;
 
-    const salaryTrendData = sortedPayrolls.slice(-6).map(p => ({
+    const salaryTrendData = sortedPayrolls.slice(-12).map(p => ({
         month: (p.paymentDate?.toDate ? p.paymentDate.toDate() : new Date(p.paymentDate)).toLocaleString('default', { month: 'short' }),
-        salary: p.netSalary,
+        salary: p.totalNetSalary,
     }));
     
     return { totalPayroll, salaryTrendData };
-  }, [payrollRunsData]);
+  }, [payrollRunsData, selectedYear]);
 
 
   const employeeByDeptData = React.useMemo(() => {
@@ -97,25 +108,31 @@ export default function DashboardPage() {
     return deptCounts;
   }, [employeesData, departmentsData]);
 
-  const newHiresThisMonth = React.useMemo(() => {
+  const newHiresInYear = React.useMemo(() => {
     if (!employeesData) return 0;
-
-    const currentDate = new Date();
-    const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
 
     return employeesData.filter(emp => {
         if (!emp.hireDate) return false;
-        // The date from firestore can be a string or a Timestamp object.
-        // A Timestamp object has a toDate() method.
         const hireDate = emp.hireDate.toDate ? emp.hireDate.toDate() : new Date(emp.hireDate);
-        return hireDate >= firstDayOfMonth && hireDate <= currentDate;
+        return hireDate.getFullYear() === selectedYear;
     }).length;
-  }, [employeesData]);
+  }, [employeesData, selectedYear]);
 
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-      <PageHeader title="Dashboard" />
+      <PageHeader title="Dashboard">
+        <Select value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(Number(value))}>
+          <SelectTrigger className="w-[120px]">
+            <SelectValue placeholder="Select Year" />
+          </SelectTrigger>
+          <SelectContent>
+            {years.map(year => (
+              <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </PageHeader>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -149,12 +166,12 @@ export default function DashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Recent Activities</CardTitle>
+            <CardTitle className="text-sm font-medium">New Hires</CardTitle>
             <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {isLoading ? <Skeleton className="h-8 w-1/2" /> : <div className="text-2xl font-bold">{newHiresThisMonth}</div>}
-            <p className="text-xs text-muted-foreground">New hires this month</p>
+            {isLoading ? <Skeleton className="h-8 w-1/2" /> : <div className="text-2xl font-bold">{newHiresInYear}</div>}
+            <p className="text-xs text-muted-foreground">New hires in {selectedYear}</p>
           </CardContent>
         </Card>
       </div>
@@ -179,7 +196,7 @@ export default function DashboardPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Salary Trend</CardTitle>
+            <CardTitle>Salary Trend ({selectedYear})</CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? <Skeleton className="h-[300px] w-full" /> : (

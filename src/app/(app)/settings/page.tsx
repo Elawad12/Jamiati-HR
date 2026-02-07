@@ -161,7 +161,7 @@ export default function SettingsPage() {
   const generalSettingsForm = useForm<GeneralSettingsForm>({
     resolver: zodResolver(generalSettingsSchema),
     defaultValues: {
-        universityName: '',
+        universityName: 'Jamiati University',
         costOfLivingRate: 0,
         transportationAllowance: 0,
         housingAllowance: 0,
