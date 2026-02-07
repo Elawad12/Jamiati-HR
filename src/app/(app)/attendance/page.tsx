@@ -84,7 +84,7 @@ export default function AttendancePage() {
 
       return {
         ...emp,
-        name: `${emp.firstName} ${emp.lastName}`,
+        name: [emp.firstName, emp.middleName, emp.thirdName, emp.lastName].filter(Boolean).join(' '),
         status: attendanceRecord?.status,
         avatarUrl: avatarPlaceholder?.imageUrl,
         avatarHint: avatarPlaceholder?.imageHint,

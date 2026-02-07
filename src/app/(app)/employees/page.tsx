@@ -144,7 +144,7 @@ export default function EmployeesPage() {
 
         return {
             ...emp,
-            name: `${emp.firstName} ${emp.lastName}`,
+            name: [emp.firstName, emp.middleName, emp.thirdName, emp.lastName].filter(Boolean).join(' '),
             department: department?.name || emp.departmentId,
             title: jobTitle?.title || emp.jobTitleId,
             status: emp.status || 'Active',
@@ -173,7 +173,7 @@ export default function EmployeesPage() {
               <PlusCircle className="mr-2 h-4 w-4" /> Add Employee
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
+          <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle>Add New Employee</DialogTitle>
               <DialogDescription>
@@ -304,7 +304,7 @@ export default function EmployeesPage() {
       </Card>
 
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent className="sm:max-w-[425px]">
+          <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle>Edit Employee</DialogTitle>
               <DialogDescription>

@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
-import { ArrowLeft, Mail, Phone, Building, Calendar, Wallet } from "lucide-react";
+import { ArrowLeft, Mail, Phone, Building, Calendar, Wallet, Briefcase, Cake, Fingerprint, GraduationCap, Home } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { format } from "date-fns";
 import { useMemo } from "react";
@@ -47,10 +47,11 @@ export default function EmployeeProfilePage({ params }: { params: { employeeId: 
 
     return {
       ...employeeData,
-      name: `${employeeData.firstName} ${employeeData.lastName}`,
+      name: [employeeData.firstName, employeeData.middleName, employeeData.thirdName, employeeData.lastName].filter(Boolean).join(' '),
       department: department?.name || "N/A",
       jobTitle: jobTitle?.title || "N/A",
       hireDate: employeeData.hireDate?.toDate ? format(employeeData.hireDate.toDate(), "PPP") : "N/A",
+      dateOfBirth: employeeData.dateOfBirth?.toDate ? format(employeeData.dateOfBirth.toDate(), "PPP") : "N/A",
       salary: salaryGrade ? `Grade ${salaryGrade.grade}, Step ${salaryGrade.step} (SDG ${salaryGrade.amount.toLocaleString()})` : "N/A",
       status: employeeData.status || 'Active',
       avatarUrl: avatarPlaceholder?.imageUrl,
@@ -83,8 +84,12 @@ export default function EmployeeProfilePage({ params }: { params: { employeeId: 
                     <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
                 </div>
                  <div className="space-y-4">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-10 w-full" />
@@ -108,6 +113,20 @@ export default function EmployeeProfilePage({ params }: { params: { employeeId: 
             </CardHeader>
             <CardContent className="pt-6 grid gap-6 md:grid-cols-2">
                 <div className="space-y-4">
+                     <div className="flex items-start gap-3">
+                        <Fingerprint className="h-5 w-5 text-muted-foreground mt-1" />
+                        <div>
+                            <p className="text-sm text-muted-foreground">National ID</p>
+                            <p className="font-medium">{employeeDetails.nationalId}</p>
+                        </div>
+                    </div>
+                     <div className="flex items-start gap-3">
+                        <Cake className="h-5 w-5 text-muted-foreground mt-1" />
+                        <div>
+                            <p className="text-sm text-muted-foreground">Date of Birth</p>
+                            <p className="font-medium">{employeeDetails.dateOfBirth}</p>
+                        </div>
+                    </div>
                     <div className="flex items-start gap-3">
                         <Mail className="h-5 w-5 text-muted-foreground mt-1" />
                         <div>
@@ -123,14 +142,35 @@ export default function EmployeeProfilePage({ params }: { params: { employeeId: 
                         </div>
                     </div>
                      <div className="flex items-start gap-3">
+                        <Home className="h-5 w-5 text-muted-foreground mt-1" />
+                        <div>
+                            <p className="text-sm text-muted-foreground">Address</p>
+                            <p className="font-medium">{employeeDetails.address || 'N/A'}</p>
+                        </div>
+                    </div>
+                </div>
+                <div className="space-y-4">
+                     <div className="flex items-start gap-3">
                         <Building className="h-5 w-5 text-muted-foreground mt-1" />
                         <div>
                             <p className="text-sm text-muted-foreground">Department</p>
                             <p className="font-medium">{employeeDetails.department}</p>
                         </div>
                     </div>
-                </div>
-                <div className="space-y-4">
+                     <div className="flex items-start gap-3">
+                        <Briefcase className="h-5 w-5 text-muted-foreground mt-1" />
+                        <div>
+                            <p className="text-sm text-muted-foreground">Job Type</p>
+                            <p className="font-medium">{employeeDetails.jobType}</p>
+                        </div>
+                    </div>
+                     <div className="flex items-start gap-3">
+                        <GraduationCap className="h-5 w-5 text-muted-foreground mt-1" />
+                        <div>
+                            <p className="text-sm text-muted-foreground">Qualification</p>
+                            <p className="font-medium">{employeeDetails.qualification}</p>
+                        </div>
+                    </div>
                      <div className="flex items-start gap-3">
                         <Calendar className="h-5 w-5 text-muted-foreground mt-1" />
                         <div>

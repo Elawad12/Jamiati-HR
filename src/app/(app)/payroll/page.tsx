@@ -14,7 +14,6 @@ import { format } from 'date-fns';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
-import { Separator } from "@/components/ui/separator";
 
 
 const SummaryRow = ({ label, value, isTotal = false }: { label: string; value: number | undefined; isTotal?: boolean }) => (
@@ -202,7 +201,7 @@ export default function PayrollPage() {
                 id: slipRef.id,
                 payrollRunId,
                 employeeId: emp.id,
-                employeeName: `${emp.firstName} ${emp.lastName}`,
+                employeeName: [emp.firstName, emp.middleName, emp.thirdName, emp.lastName].filter(Boolean).join(' '),
                 paymentDate,
                 basicSalary,
                 earnings,

@@ -77,7 +77,7 @@ export default function ReportsPage() {
             const jobTitle = jobTitlesData.find(j => j.id === emp.jobTitleId);
             return {
                 ...emp,
-                name: `${emp.firstName} ${emp.lastName}`,
+                name: [emp.firstName, emp.middleName, emp.thirdName, emp.lastName].filter(Boolean).join(' '),
                 department: department?.name || 'N/A',
                 jobTitle: jobTitle?.title || 'N/A',
                 hireDate: emp.hireDate?.toDate ? format(emp.hireDate.toDate(), "PPP") : "N/A",
@@ -93,7 +93,7 @@ export default function ReportsPage() {
             const employee = employeesData.find(emp => emp.id === att.employeeId);
             return {
                 id: att.id,
-                employeeName: employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown Employee',
+                employeeName: employee ? [employee.firstName, employee.middleName, employee.thirdName, employee.lastName].filter(Boolean).join(' ') : 'Unknown Employee',
                 date: att.date, // It's a string 'yyyy-MM-dd'
                 status: att.status,
             }
@@ -110,7 +110,7 @@ export default function ReportsPage() {
             const salaryGrade = salaryGradesData.find(sg => sg.id === emp.salaryGradeId);
             return {
                 ...emp,
-                name: `${emp.firstName} ${emp.lastName}`,
+                name: [emp.firstName, emp.middleName, emp.thirdName, emp.lastName].filter(Boolean).join(' '),
                 department: department?.name || 'N/A',
                 jobTitle: jobTitle?.title || 'N/A',
                 hireDate: emp.hireDate?.toDate ? emp.hireDate.toDate() : new Date(),

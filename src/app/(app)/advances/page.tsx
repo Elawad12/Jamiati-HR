@@ -59,7 +59,7 @@ export default function AdvancesPage() {
       const employee = employeesData.find(emp => emp.id === adv.employeeId);
       return {
         ...adv,
-        employeeName: employee ? `${employee.firstName} ${employee.lastName}` : "Unknown Employee",
+        employeeName: employee ? [employee.firstName, employee.middleName, employee.thirdName, employee.lastName].filter(Boolean).join(' ') : "Unknown Employee",
         date: adv.date?.toDate ? format(adv.date.toDate(), "PPP") : "N/A",
       };
     });

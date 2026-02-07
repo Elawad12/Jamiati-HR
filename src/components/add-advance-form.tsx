@@ -51,7 +51,7 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
         const employee = employees.find(e => e.id === values.employeeId);
         toast({
           title: 'Advance Added',
-          description: `Advance for ${employee?.firstName} ${employee?.lastName} has been recorded.`,
+          description: `Advance for ${[employee.firstName, employee.middleName, employee.thirdName, employee.lastName].filter(Boolean).join(' ')} has been recorded.`,
         });
         onSuccess();
         form.reset();
@@ -79,7 +79,7 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
                 <SelectContent>
                   {employees.map((emp) => (
                     <SelectItem key={emp.id} value={emp.id}>
-                      {emp.firstName} {emp.lastName}
+                      {[emp.firstName, emp.middleName, emp.thirdName, emp.lastName].filter(Boolean).join(' ')}
                     </SelectItem>
                   ))}
                 </SelectContent>

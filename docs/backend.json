@@ -14,9 +14,48 @@
           "type": "string",
           "description": "The first name of the employee."
         },
+        "middleName": {
+          "type": "string",
+          "description": "The middle name of the employee."
+        },
+        "thirdName": {
+          "type": "string",
+          "description": "The third name of the employee."
+        },
         "lastName": {
           "type": "string",
           "description": "The last name of the employee."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "The employee's date of birth.",
+          "format": "date-time"
+        },
+        "nationalId": {
+          "type": "string",
+          "description": "The employee's national identification number."
+        },
+        "qualification": {
+          "type": "string",
+          "description": "The employee's highest academic qualification."
+        },
+        "jobType": {
+          "type": "string",
+          "description": "The type of job the employee holds.",
+          "enum": [
+            "Academic",
+            "Administrative",
+            "Technical",
+            "Laborer",
+            "Guard",
+            "Skilled Laborer",
+            "Engineer",
+            "Technician"
+          ]
+        },
+        "address": {
+          "type": "string",
+          "description": "The employee's residential address."
         },
         "email": {
           "type": "string",
@@ -61,7 +100,11 @@
         "departmentId",
         "jobTitleId",
         "hireDate",
-        "salaryGradeId"
+        "salaryGradeId",
+        "dateOfBirth",
+        "nationalId",
+        "qualification",
+        "jobType"
       ]
     },
     "Department": {
