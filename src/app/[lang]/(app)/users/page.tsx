@@ -55,8 +55,11 @@ import { Badge } from "@/components/ui/badge";
 import { AddUserForm } from "@/components/add-user-form";
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
+import { useParams } from "next/navigation";
 
-export default function UsersPage({ params: { lang } }: { params: { lang: Locale }}) {
+export default function UsersPage() {
+  const params = useParams();
+  const lang = params.lang as Locale;
   const dict = useDictionary();
   const [addDialogOpen, setAddDialogOpen] = React.useState(false);
   const [editDialogOpen, setEditDialogOpen] = React.useState(false);

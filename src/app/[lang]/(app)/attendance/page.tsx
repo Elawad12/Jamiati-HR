@@ -19,8 +19,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
+import { useParams } from "next/navigation";
 
-export default function AttendancePage({ params: { lang } }: { params: { lang: Locale }}) {
+export default function AttendancePage() {
+  const params = useParams();
+  const lang = params.lang as Locale;
   const dict = useDictionary();
   const [date, setDate] = React.useState<Date>(new Date());
   const firestore = useFirestore();

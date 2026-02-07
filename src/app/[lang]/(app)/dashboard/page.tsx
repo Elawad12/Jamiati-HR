@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
+import { useParams } from "next/navigation";
 
 const chartConfig = {
   count: {
@@ -28,7 +29,9 @@ const chartConfig = {
   },
 };
 
-export default function DashboardPage({ params: { lang } }: { params: { lang: Locale }}) {
+export default function DashboardPage() {
+  const params = useParams();
+  const lang = params.lang as Locale;
   const dict = useDictionary();
   const firestore = useFirestore();
   const currentYear = new Date().getFullYear();

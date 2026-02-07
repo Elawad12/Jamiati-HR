@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
 
@@ -26,7 +26,9 @@ const SummaryRow = ({ label, value, isTotal = false, sdgLabel }: { label: string
 );
 
 
-export default function PayrollPage({ params: { lang } }: { params: { lang: Locale }}) {
+export default function PayrollPage() {
+  const params = useParams();
+  const lang = params.lang as Locale;
   const dict = useDictionary();
   const firestore = useFirestore();
   const router = useRouter();

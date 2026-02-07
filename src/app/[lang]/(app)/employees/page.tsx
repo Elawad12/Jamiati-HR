@@ -43,7 +43,7 @@ import {
 } from "@/components/ui/dialog";
 import { AddEmployeeForm } from "@/components/add-employee-form";
 import { EditEmployeeForm } from "@/components/edit-employee-form";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,7 +59,9 @@ import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
 
 
-export default function EmployeesPage({ params: { lang } }: { params: { lang: Locale }}) {
+export default function EmployeesPage() {
+  const params = useParams();
+  const lang = params.lang as Locale;
   const dict = useDictionary();
   const [addDialogOpen, setAddDialogOpen] = React.useState(false);
   const [editDialogOpen, setEditDialogOpen] = React.useState(false);

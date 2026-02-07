@@ -13,6 +13,7 @@ import { useAuth } from '@/firebase';
 import { initiatePasswordReset } from '@/firebase/non-blocking-login';
 import { useDictionary } from '@/components/dictionary-provider';
 import { Locale } from '@/i18n-config';
+import { useParams } from 'next/navigation';
 
 
 const formSchema = z.object({
@@ -20,7 +21,9 @@ const formSchema = z.object({
 });
 
 
-export default function ForgotPasswordPage({ params: { lang } }: { params: { lang: Locale }}) {
+export default function ForgotPasswordPage() {
+  const params = useParams();
+  const lang = params.lang as Locale;
   const auth = useAuth();
   const dict = useDictionary();
 

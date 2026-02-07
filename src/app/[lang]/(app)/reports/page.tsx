@@ -20,8 +20,11 @@ import { ExperienceCertificate } from "@/components/certificates/ExperienceCerti
 import { ToWhomItMayConcernCertificate } from "@/components/certificates/ToWhomItMayConcernCertificate";
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
+import { useParams } from "next/navigation";
 
-export default function ReportsPage({ params: { lang } }: { params: { lang: Locale }}) {
+export default function ReportsPage() {
+    const params = useParams();
+    const lang = params.lang as Locale;
     const dict = useDictionary();
     const firestore = useFirestore();
     const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<string | null>(null);

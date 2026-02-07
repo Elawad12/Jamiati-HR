@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -21,7 +21,9 @@ const formSchema = z.object({
 });
 
 
-export default function LoginPage({ params: { lang } }: { params: { lang: Locale }}) {
+export default function LoginPage() {
+  const params = useParams();
+  const lang = params.lang as Locale;
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();

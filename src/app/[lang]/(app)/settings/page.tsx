@@ -50,6 +50,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
+import { useParams } from "next/navigation";
 
 
 const generalSettingsSchema = z.object({
@@ -95,7 +96,9 @@ const payrollComponentSchema = z.object({
   departmentId: z.string().optional(),
 });
 
-export default function SettingsPage({ params: { lang } }: { params: { lang: Locale }}) {
+export default function SettingsPage() {
+  const params = useParams();
+  const lang = params.lang as Locale;
   const dict = useDictionary();
   const firestore = useFirestore();
   const { toast } = useToast();

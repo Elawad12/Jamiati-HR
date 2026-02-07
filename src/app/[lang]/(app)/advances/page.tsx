@@ -18,8 +18,11 @@ import { AddAdvanceForm } from "@/components/add-advance-form";
 import { format } from "date-fns";
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
+import { useParams } from "next/navigation";
 
-export default function AdvancesPage({ params: { lang } }: { params: { lang: Locale }}) {
+export default function AdvancesPage() {
+  const params = useParams();
+  const lang = params.lang as Locale;
   const dict = useDictionary();
   const [addDialogOpen, setAddDialogOpen] = React.useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);

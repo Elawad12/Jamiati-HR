@@ -15,8 +15,10 @@ import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, Dialog
 import { ViewSlipDetails } from "@/components/view-slip-details";
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
+import { useParams } from "next/navigation";
 
-export default function PayrollRunDetailsPage({ params }: { params: { runId: string, lang: Locale } }) {
+export default function PayrollRunDetailsPage() {
+  const params = useParams<{ runId: string; lang: Locale }>();
   const { runId, lang } = params;
   const dict = useDictionary();
   const firestore = useFirestore();

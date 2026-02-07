@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth, useUser, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { useDictionary } from '@/components/dictionary-provider';
 import { Locale } from '@/i18n-config';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
@@ -29,7 +29,9 @@ const formSchema = z
     path: ['confirmPassword'],
   });
 
-export default function ChangePasswordPage({ params: { lang } }: { params: { lang: Locale } }) {
+export default function ChangePasswordPage() {
+  const params = useParams();
+  const lang = params.lang as Locale;
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
