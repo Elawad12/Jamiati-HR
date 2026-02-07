@@ -206,5 +206,19 @@ service cloud.firestore {
       allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
+
+    /**
+     * @description Stores daily employee attendance records. Writable by admins.
+     * @path /attendances/{attendanceId}
+     * @allow (list) A signed-in user lists attendance records for reports.
+     * @deny (create) A regular user tries to add an attendance record.
+     * @principle Restricts modification of attendance data to administrators.
+     */
+    match /attendances/{attendanceId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
   }
 }
+
+    

@@ -11,7 +11,8 @@ import {
   LogOut,
   ChevronDown,
   Loader,
-  UserCog
+  UserCog,
+  CalendarCheck
 } from "lucide-react";
 import {
   SidebarProvider,
@@ -36,6 +37,7 @@ import { signOut } from "firebase/auth";
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/employees", icon: Users, label: "Employees" },
+  { href: "/attendance", icon: CalendarCheck, label: "Attendance" },
   { href: "/users", icon: UserCog, label: "User Management" },
   { href: "/payroll", icon: CreditCard, label: "Payroll" },
   { href: "/reports", icon: FileText, label: "Reports" },
@@ -129,3 +131,5 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
+
+    
