@@ -131,10 +131,10 @@ export default function UsersPage() {
             <DialogHeader>
               <DialogTitle>Add New User</DialogTitle>
               <DialogDescription>
-                  Create a new user account and set an initial password.
+                  Create a new user account and assign a role.
               </DialogDescription>
             </DialogHeader>
-            <AddUserForm onSuccess={() => setAddDialogOpen(false)} />
+            <AddUserForm roles={rolesData || []} onSuccess={() => setAddDialogOpen(false)} />
           </DialogContent>
         </Dialog>
       </PageHeader>

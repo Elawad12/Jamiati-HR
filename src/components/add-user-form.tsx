@@ -14,18 +14,21 @@ import { doc, setDoc } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
 import { useFirestore } from '@/firebase';
 import { Skeleton } from './ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 const formSchema = z.object({
   username: z.string().optional(),
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
+  roleId: z.string({ required_error: 'Please select a role.' }),
 });
 
 type AddUserFormProps = {
+  roles: any[];
   onSuccess: () => void;
 };
 
-export function AddUserForm({ onSuccess }: AddUserFormProps) {
+export function AddUserForm({ roles, onSuccess }: AddUserFormProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -73,7 +76,7 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
         id: user.uid,
         email: user.email,
         username: values.username || user.email?.split('@')[0] || `user_${user.uid.substring(0, 5)}`,
-        roleId: null,
+        roleId: values.roleId,
       };
 
       await setDoc(userDocRef, newUserDoc);
@@ -134,6 +137,30 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
               <FormControl>
                 <Input type="password" {...field} />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
+          name="roleId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Role</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Assign a role" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {roles.map((role) => (
+                    <SelectItem key={role.id} value={role.id}>
+                      {role.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}
