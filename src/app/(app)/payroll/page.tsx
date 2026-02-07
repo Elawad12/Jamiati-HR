@@ -87,11 +87,19 @@ export default function PayrollPage() {
 
   const handleRunPayroll = async () => {
     setIsPayrollRunning(true);
-    if (!employeesData || !salaryGradesData || !settingsData || !firestore || !jobTitlesData) {
+    if (!employeesData || !salaryGradesData || !firestore || !jobTitlesData) {
       toast({ variant: "destructive", title: "Error running payroll", description: "Could not load required application data." });
       setIsPayrollRunning(false);
       return;
     }
+
+    const effectiveSettings = settingsData || {
+        costOfLivingRate: 0,
+        transportationAllowance: 0,
+        housingAllowance: 0,
+        socialSecurityRate: 0,
+        taxRate: 0,
+    };
 
     try {
         // Create a new payroll run document first to get an ID
@@ -128,9 +136,9 @@ export default function PayrollPage() {
             // Earnings
             const basicSalary = salaryGrade.amount;
             const earnings = {
-                costOfLiving: basicSalary * ((settingsData.costOfLivingRate || 0) / 100),
-                transportation: settingsData.transportationAllowance || 0,
-                housing: settingsData.housingAllowance || 0,
+                costOfLiving: basicSalary * ((effectiveSettings.costOfLivingRate || 0) / 100),
+                transportation: effectiveSettings.transportationAllowance || 0,
+                housing: effectiveSettings.housingAllowance || 0,
                 natureOfWork: jobAllowances.natureOfWork || 0,
                 clothing: jobAllowances.clothing || 0,
                 books: jobAllowances.books || 0,
@@ -147,8 +155,8 @@ export default function PayrollPage() {
             const advancesTotal = employeeAdvances.reduce((sum, adv) => sum + adv.amount, 0);
             
             const deductions = {
-                socialSecurity: grossSalary * ((settingsData.socialSecurityRate || 0) / 100),
-                tax: grossSalary * ((settingsData.taxRate || 0) / 100),
+                socialSecurity: grossSalary * ((effectiveSettings.socialSecurityRate || 0) / 100),
+                tax: grossSalary * ((effectiveSettings.taxRate || 0) / 100),
                 advances: advancesTotal,
                 absences: absences * dailySalary,
             };
