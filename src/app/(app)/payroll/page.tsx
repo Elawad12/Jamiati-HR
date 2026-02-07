@@ -1,3 +1,4 @@
+
 "use client";
 
 import { PlusCircle } from "lucide-react";
@@ -7,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/page-header";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase, useDoc } from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
 import {
@@ -38,12 +39,15 @@ export default function PayrollPage() {
 
   const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
   const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
+  
+  const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
+  const { data: settingsData, isLoading: settingsLoading } = useDoc<any>(settingsDocRef);
 
-  const isLoading = payrollsLoading || employeesLoading || salaryGradesLoading;
+  const isLoading = payrollsLoading || employeesLoading || salaryGradesLoading || settingsLoading;
 
-  const { lastPayrollAmount, nextPayrollDate, payrollHistory, lastPayrollPeriod } = React.useMemo(() => {
+  const { lastPayroll, nextPayrollDate, payrollHistory } = React.useMemo(() => {
     if (!payrollsData) {
-      return { lastPayrollAmount: 0, nextPayrollDate: "N/A", payrollHistory: [], lastPayrollPeriod: "N/A" };
+      return { lastPayroll: null, nextPayrollDate: "N/A", payrollHistory: [] };
     }
 
     const sortedPayrolls = [...payrollsData]
@@ -53,9 +57,7 @@ export default function PayrollPage() {
         return dateB.getTime() - dateA.getTime();
       });
 
-    const lastPayroll = sortedPayrolls[0];
-    const lastPayrollAmount = lastPayroll?.netSalary || 0;
-    const lastPayrollPeriod = lastPayroll ? format(lastPayroll.paymentDate.toDate ? lastPayroll.paymentDate.toDate() : new Date(lastPayroll.paymentDate), "MMMM yyyy") : "N/A";
+    const lastPayroll = sortedPayrolls[0] || null;
     
     let nextPayrollDate = "N/A";
     if(lastPayroll) {
@@ -69,13 +71,17 @@ export default function PayrollPage() {
       id: run.id,
       period: format(run.paymentDate.toDate ? run.paymentDate.toDate() : new Date(run.paymentDate), "MMMM yyyy"),
       runDate: format(run.paymentDate.toDate ? run.paymentDate.toDate() : new Date(run.paymentDate), "yyyy-MM-dd"),
-      amount: run.netSalary.toLocaleString(),
+      grossSalary: run.grossSalary.toLocaleString(),
+      deductions: run.deductions.toLocaleString(),
+      netSalary: run.netSalary.toLocaleString(),
       status: "Paid" // Assuming all historical records are 'Paid'
     }));
 
-    return { lastPayrollAmount, nextPayrollDate, payrollHistory, lastPayrollPeriod };
+    return { lastPayroll, nextPayrollDate, payrollHistory };
 
   }, [payrollsData]);
+
+  const lastPayrollPeriod = lastPayroll ? format(lastPayroll.paymentDate.toDate ? lastPayroll.paymentDate.toDate() : new Date(lastPayroll.paymentDate), "MMMM yyyy") : "N/A";
 
   const handleRunPayroll = () => {
     if (!employeesData || !salaryGradesData) {
@@ -86,23 +92,36 @@ export default function PayrollPage() {
       });
       return;
     }
+    
+    if (!settingsData) {
+        toast({
+            variant: "destructive",
+            title: "Error running payroll",
+            description: "Could not load application settings.",
+        });
+        return;
+    }
 
     const { totalGross, employeeCount } = employeesData.reduce(
       (acc, emp) => {
         const grade = salaryGradesData.find(g => g.id === emp.salaryGradeId);
-        if (grade) {
+        if (grade && emp.status === 'Active') {
           acc.totalGross += grade.amount;
         }
         return acc;
       },
-      { totalGross: 0, employeeCount: employeesData.length }
+      { totalGross: 0, employeeCount: employeesData.filter(e => e.status === 'Active').length }
     );
     
+    const deductionRate = settingsData.deductionRate || 0;
+    const deductions = totalGross * (deductionRate / 100);
+    const netSalary = totalGross - deductions;
+
     const newPayrollRun = {
       paymentDate: new Date(),
       grossSalary: totalGross,
-      deductions: 0, // Assuming no deductions for now
-      netSalary: totalGross, // net = gross - deductions
+      deductions: deductions,
+      netSalary: netSalary,
       employeeCount: employeeCount,
     };
 
@@ -134,7 +153,7 @@ export default function PayrollPage() {
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure you want to run payroll?</AlertDialogTitle>
               <AlertDialogDescription>
-                This will calculate and finalize the payroll for all employees for the current period. This action cannot be undone.
+                This will calculate and finalize the payroll for all active employees for the current period. This action cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -144,11 +163,29 @@ export default function PayrollPage() {
           </AlertDialogContent>
         </AlertDialog>
       </PageHeader>
-       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Last Payroll Amount</CardDescription>
-            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-3xl">SDG {lastPayrollAmount.toLocaleString()}</CardTitle>}
+            <CardDescription>Last Gross Salary</CardDescription>
+            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-3xl">SDG {(lastPayroll?.grossSalary || 0).toLocaleString()}</CardTitle>}
+          </CardHeader>
+          <CardContent>
+             {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Last Deductions</CardDescription>
+            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-3xl">SDG {(lastPayroll?.deductions || 0).toLocaleString()}</CardTitle>}
+          </CardHeader>
+          <CardContent>
+             {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Last Net Salary</CardDescription>
+            {isLoading ? <Skeleton className="mt-1 h-8 w-3/4" /> : <CardTitle className="text-3xl">SDG {(lastPayroll?.netSalary || 0).toLocaleString()}</CardTitle>}
           </CardHeader>
           <CardContent>
              {isLoading ? <Skeleton className="h-4 w-1/2" /> : <div className="text-xs text-muted-foreground">For {lastPayrollPeriod}</div>}
@@ -175,7 +212,9 @@ export default function PayrollPage() {
               <TableRow>
                 <TableHead>Period</TableHead>
                 <TableHead>Run Date</TableHead>
-                <TableHead>Total Amount (SDG)</TableHead>
+                <TableHead>Gross Salary (SDG)</TableHead>
+                <TableHead>Deductions (SDG)</TableHead>
+                <TableHead>Net Salary (SDG)</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
@@ -186,6 +225,8 @@ export default function PayrollPage() {
                     <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
                   </TableRow>
                 ))
@@ -194,14 +235,16 @@ export default function PayrollPage() {
                 <TableRow key={run.id}>
                   <TableCell className="font-medium">{run.period}</TableCell>
                   <TableCell>{run.runDate}</TableCell>
-                  <TableCell>{run.amount}</TableCell>
+                  <TableCell>{run.grossSalary}</TableCell>
+                  <TableCell>{run.deductions}</TableCell>
+                  <TableCell>{run.netSalary}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">{run.status}</Badge>
                   </TableCell>
                 </TableRow>
               ))) : (
                  <TableRow>
-                  <TableCell colSpan={4} className="text-center">
+                  <TableCell colSpan={6} className="text-center">
                     No payroll history found.
                   </TableCell>
                 </TableRow>

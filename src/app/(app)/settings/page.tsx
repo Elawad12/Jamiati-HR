@@ -50,6 +50,7 @@ import { format } from 'date-fns';
 
 type GeneralSettingsForm = {
   universityName: string;
+  deductionRate: number;
 };
 
 // Schemas for the new forms
@@ -105,8 +106,11 @@ export default function SettingsPage() {
 
   // General Settings Form
   const generalSettingsForm = useForm<GeneralSettingsForm>({
-    resolver: zodResolver(z.object({ universityName: z.string().min(1, "University name is required.") })),
-    defaultValues: { universityName: '' }
+    resolver: zodResolver(z.object({ 
+        universityName: z.string().min(1, "University name is required."),
+        deductionRate: z.coerce.number().min(0, "Deduction rate cannot be negative.").max(100, "Deduction rate cannot exceed 100."),
+    })),
+    defaultValues: { universityName: '', deductionRate: 15 }
   });
   
   React.useEffect(() => {
@@ -290,7 +294,7 @@ export default function SettingsPage() {
                   </div>
                 ) : (
                   <Form {...generalSettingsForm}>
-                    <form onSubmit={generalSettingsForm.handleSubmit(onSaveGeneralSettings)} className="space-y-4">
+                    <form onSubmit={generalSettingsForm.handleSubmit(onSaveGeneralSettings)} className="space-y-4 max-w-md">
                       <FormField
                         control={generalSettingsForm.control}
                         name="universityName"
@@ -299,6 +303,19 @@ export default function SettingsPage() {
                             <FormLabel>University Name</FormLabel>
                             <FormControl>
                               <Input id="university-name" {...field} />
+                            </FormControl>
+                             <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={generalSettingsForm.control}
+                        name="deductionRate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Default Deduction Rate (%)</FormLabel>
+                            <FormControl>
+                              <Input id="deduction-rate" type="number" placeholder="e.g. 15" {...field} />
                             </FormControl>
                              <FormMessage />
                           </FormItem>
