@@ -138,41 +138,41 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Payroll",
       "type": "object",
-      "description": "Represents a payroll record for an employee.",
+      "description": "Represents a payroll run summary for all employees.",
       "properties": {
         "id": {
           "type": "string",
           "description": "Unique identifier for the Payroll entity."
         },
-        "employeeId": {
-          "type": "string",
-          "description": "Reference to Employee. (Relationship: Employee 1:N Payroll)"
-        },
         "paymentDate": {
           "type": "string",
-          "description": "The date the employee was paid.",
+          "description": "The date the payroll was run.",
           "format": "date-time"
         },
         "grossSalary": {
           "type": "number",
-          "description": "The gross salary amount."
+          "description": "The total gross salary for all employees in this run."
         },
         "deductions": {
           "type": "number",
-          "description": "The total deductions amount."
+          "description": "The total deductions for all employees in this run."
         },
         "netSalary": {
           "type": "number",
-          "description": "The net salary amount (gross salary minus deductions)."
+          "description": "The total net salary for all employees in this run (gross - deductions)."
+        },
+        "employeeCount": {
+          "type": "number",
+          "description": "The number of employees included in this payroll run."
         }
       },
       "required": [
         "id",
-        "employeeId",
         "paymentDate",
         "grossSalary",
         "deductions",
-        "netSalary"
+        "netSalary",
+        "employeeCount"
       ]
     },
     "User": {
@@ -436,3 +436,4 @@
     "reasoning": "The Firestore data structure is designed to support the Jamiati HR system, focusing on security, scalability, and ease of debugging. The design prioritizes Authorization Independence by denormalizing relevant authorization data, avoiding chained `get()` calls in security rules.  Data is segregated into collections based on access patterns, enabling straightforward security rule definitions.  The use of path-based ownership and membership maps enhances security and simplifies list operations (QAPs).  Explicit state modeling and consistent naming conventions improve data clarity and maintainability.\n\nSpecifically:\n\n*   `/employees`: Stores employee data. `departmentId`, `jobTitleId`, and `salaryGradeId` fields are used for relationship management.\n*   `/departments`: Stores department information.\n*   `/job_titles`: Stores job title information.\n*   `/salary_grades`: Stores salary grade information.\n*   `/payrolls`: Stores payroll data.  `employeeId` field is used for relationship management.\n*   `/users/{userId}`: Stores user profiles.  Path-based ownership ensures that only the user can access their profile data.\n*   `/roles`: Stores role information.\n*   `/backup_logs`: Stores backup logs.  Accessible to administrators only (requires a separate mechanism for admin role assignment).\n*   `/settings/{settingId}`: A new collection to store general application settings, like the university name. A single document with a fixed ID like 'general' will hold all these settings.\n\nAuthorization Independence:\n\n*   The primary method for ensuring Authorization Independence is to avoid complex `get()` calls in security rules. Role-based access control is implemented with a separate roles collection, avoiding the need to fetch user roles from their documents during authorization. While the data model doesn't explicitly denormalize authorization data into every document, the design allows for efficient queries and rule definitions based on document paths and properties.\n\nQAPs (Rules are not Filters):\n\n*   The structure supports secure `list` operations by segregating data based on access patterns. For example, employee data is stored in the `/employees` collection, and security rules can be applied to control access to this collection based on the user's role and permissions, retrieved through a dedicated function rather than filtering based on document content. Backups are accessible only to administrators, meaning there's no need to design rules that filter results. Payroll information might be restricted to HR managers and the employee themselves, which can be implemented without having to load and filter all payroll documents.\n"
   }
 }
+    
