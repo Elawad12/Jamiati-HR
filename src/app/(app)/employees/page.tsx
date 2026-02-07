@@ -42,15 +42,29 @@ import {
 import { AddEmployeeForm } from "@/components/add-employee-form";
 import { EditEmployeeForm } from "@/components/edit-employee-form";
 import { useRouter } from "next/navigation";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
 
 
 export default function EmployeesPage() {
   const [addDialogOpen, setAddDialogOpen] = React.useState(false);
   const [editDialogOpen, setEditDialogOpen] = React.useState(false);
+  const [statusChangeDialogOpen, setStatusChangeDialogOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<any | null>(null);
+  const [employeeToToggle, setEmployeeToToggle] = React.useState<any | null>(null);
   const [searchTerm, setSearchTerm] = React.useState("");
   const firestore = useFirestore();
   const router = useRouter();
+  const { toast } = useToast();
 
   const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
   const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
@@ -66,12 +80,24 @@ export default function EmployeesPage() {
 
   const isLoading = employeesLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading;
   
-  const handleToggleStatus = (employeeId: string, currentStatus: string) => {
-    if (!firestore) return;
-    const newStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
-    const employeeDocRef = doc(firestore, 'employees', employeeId);
-    updateDocumentNonBlocking(employeeDocRef, { status: newStatus });
+  const handleToggleStatusRequest = (employee: any) => {
+    setEmployeeToToggle(employee);
+    setStatusChangeDialogOpen(true);
   };
+
+  const handleConfirmToggleStatus = () => {
+    if (!employeeToToggle || !firestore) return;
+    const newStatus = employeeToToggle.status === 'Active' ? 'Inactive' : 'Active';
+    const employeeDocRef = doc(firestore, 'employees', employeeToToggle.id);
+    updateDocumentNonBlocking(employeeDocRef, { status: newStatus });
+    toast({
+        title: "Status Updated",
+        description: `${employeeToToggle.name}'s status has been changed to ${newStatus}.`,
+    });
+    setStatusChangeDialogOpen(false);
+    setEmployeeToToggle(null);
+  };
+
 
   const handleEdit = (employee: any) => {
     setSelectedEmployee(employee);
@@ -230,7 +256,7 @@ export default function EmployeesPage() {
                             <DropdownMenuItem onClick={() => handleViewProfile(employee.id)}>View Profile</DropdownMenuItem>
                             <DropdownMenuItem 
                                 className={employee.status === 'Active' ? "text-destructive" : ""}
-                                onClick={() => handleToggleStatus(employee.id, employee.status)}>
+                                onClick={() => handleToggleStatusRequest(employee)}>
                               {employee.status === 'Active' ? 'Deactivate' : 'Activate'}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
@@ -270,6 +296,23 @@ export default function EmployeesPage() {
             )}
           </DialogContent>
         </Dialog>
+
+        <AlertDialog open={statusChangeDialogOpen} onOpenChange={setStatusChangeDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will change the status for{" "}
+                <span className="font-semibold">{employeeToToggle?.name}</span> to{" "}
+                <span className="font-semibold">{employeeToToggle?.status === 'Active' ? 'Inactive' : 'Active'}</span>.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setEmployeeToToggle(null)}>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleConfirmToggleStatus}>Confirm</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
     </div>
   );
 }
