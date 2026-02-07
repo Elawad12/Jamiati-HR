@@ -1,4 +1,3 @@
-
 "use client";
 
 import { PlusCircle } from "lucide-react";
@@ -8,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/page-header";
-import { useCollection, useFirestore, useMemoFirebase, useDoc } from "@/firebase";
-import { collection, doc } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase, useDoc, errorEmitter, FirestorePermissionError } from "@/firebase";
+import { collection, doc, getDocs, query, where } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
 import {
@@ -83,60 +82,84 @@ export default function PayrollPage() {
 
   const lastPayrollPeriod = lastPayroll ? format(lastPayroll.paymentDate.toDate ? lastPayroll.paymentDate.toDate() : new Date(lastPayroll.paymentDate), "MMMM yyyy") : "N/A";
 
-  const handleRunPayroll = () => {
-    if (!employeesData || !salaryGradesData) {
+  const handleRunPayroll = async () => {
+    if (!employeesData || !salaryGradesData || !settingsData || !firestore) {
       toast({
         variant: "destructive",
         title: "Error running payroll",
-        description: "Could not load employee or salary grade data.",
+        description: "Could not load required application data.",
       });
       return;
     }
-    
-    if (!settingsData) {
-        toast({
-            variant: "destructive",
-            title: "Error running payroll",
-            description: "Could not load application settings.",
-        });
-        return;
-    }
 
-    const { totalGross, employeeCount } = employeesData.reduce(
-      (acc, emp) => {
-        const grade = salaryGradesData.find(g => g.id === emp.salaryGradeId);
-        if (grade && emp.status === 'Active') {
-          acc.totalGross += grade.amount;
+    try {
+        const currentDate = new Date();
+        const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+        const lastDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+
+        const attendanceQuery = query(collection(firestore, 'attendances'),
+            where('date', '>=', format(firstDayOfMonth, 'yyyy-MM-dd')),
+            where('date', '<=', format(lastDayOfMonth, 'yyyy-MM-dd')),
+        );
+        
+        const attendanceSnapshot = await getDocs(attendanceQuery);
+        const monthAttendances = attendanceSnapshot.docs.map(d => d.data());
+
+        let totalBaseSalary = 0;
+        let totalAbsenceDeductions = 0;
+        const activeEmployees = employeesData.filter(e => e.status === 'Active');
+
+        for (const emp of activeEmployees) {
+            const grade = salaryGradesData.find(g => g.id === emp.salaryGradeId);
+            if (!grade) continue;
+
+            const monthlySalary = grade.amount;
+            totalBaseSalary += monthlySalary;
+            const dailySalary = monthlySalary / 30; // Simplified daily rate
+
+            const employeeAbsences = monthAttendances.filter(
+                att => att.employeeId === emp.id && att.status === 'Absent'
+            ).length;
+            
+            totalAbsenceDeductions += (employeeAbsences * dailySalary);
         }
-        return acc;
-      },
-      { totalGross: 0, employeeCount: employeesData.filter(e => e.status === 'Active').length }
-    );
-    
-    const deductionRate = settingsData.deductionRate || 0;
-    const deductions = totalGross * (deductionRate / 100);
-    const netSalary = totalGross - deductions;
+        
+        const grossSalary = totalBaseSalary;
+        const standardDeductionRate = settingsData.deductionRate || 0;
+        const standardDeductions = grossSalary * (standardDeductionRate / 100);
 
-    const newPayrollRun = {
-      paymentDate: new Date(),
-      grossSalary: totalGross,
-      deductions: deductions,
-      netSalary: netSalary,
-      employeeCount: employeeCount,
-    };
+        const totalDeductions = standardDeductions + totalAbsenceDeductions;
+        const netSalary = grossSalary - totalDeductions;
+        const employeeCount = activeEmployees.length;
 
-    const payrollsCollection = collection(firestore, 'payrolls');
-    addDocumentNonBlocking(payrollsCollection, newPayrollRun)
-      .then(() => {
+        const newPayrollRun = {
+          paymentDate: new Date(),
+          grossSalary: grossSalary,
+          deductions: totalDeductions,
+          netSalary: netSalary,
+          employeeCount: employeeCount,
+        };
+
+        const payrollsCollection = collection(firestore, 'payrolls');
+        await addDocumentNonBlocking(payrollsCollection, newPayrollRun);
+
         toast({
           title: "Payroll Run Successful",
           description: `Payroll has been processed for ${employeeCount} employees.`,
         });
-      })
-      .catch((err) => {
-        // The non-blocking update will handle showing the permission error via the global listener
-        console.error("Error running payroll: ", err);
-      });
+    } catch (error: any) {
+         console.error("Error running payroll during attendance read: ", error);
+         const contextualError = new FirestorePermissionError({
+            operation: 'list',
+            path: 'attendances',
+         });
+         errorEmitter.emit('permission-error', contextualError);
+         toast({
+             variant: "destructive",
+             title: "Payroll Run Failed",
+             description: "Could not read attendance data. Please check permissions.",
+         });
+    }
   };
 
 
@@ -153,7 +176,7 @@ export default function PayrollPage() {
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure you want to run payroll?</AlertDialogTitle>
               <AlertDialogDescription>
-                This will calculate and finalize the payroll for all active employees for the current period. This action cannot be undone.
+                This will calculate and finalize the payroll for all active employees for the current period, automatically accounting for any recorded absences. This action cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -256,5 +279,3 @@ export default function PayrollPage() {
     </div>
   );
 }
-
-    
