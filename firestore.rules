@@ -157,19 +157,19 @@ service cloud.firestore {
     }
 
     /**
-     * @description Stores user profiles. A user can only access their own document.
+     * @description Stores user profiles. A user can only access their own document. Admins can manage all users.
      * @path /users/{userId}
-     * @allow (create) A new user with auth UID 'user123' creates their profile at `/users/user123`.
-     * @deny (get) User 'user123' tries to read the profile at `/users/user456`.
-     * @deny (list) Any user tries to list all documents in the `/users` collection.
-     * @principle Restricts access to a user's own data tree and enforces relational integrity.
+     * @allow (get) A user or admin reads a user profile.
+     * @allow (list) An admin lists all users.
+     * @deny (list) A regular user tries to list all users.
+     * @principle Restricts access to a user's own data, but allows admins full control.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId) && userDataIdMatchesPath(userId);
-      allow update: if isOwner(userId) && isExistingDoc() && userDataIdMatchesPath(userId);
-      allow delete: if isOwner(userId) && isExistingDoc();
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if (isOwner(userId) || isAdmin()) && userDataIdMatchesPath(userId);
+      allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc();
+      allow delete: if (isOwner(userId) && isExistingDoc()) || isAdmin();
     }
 
     /**

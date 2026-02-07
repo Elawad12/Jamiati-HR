@@ -7,6 +7,8 @@ import {
   sendPasswordResetEmail,
 } from 'firebase/auth';
 import { toast } from '@/hooks/use-toast';
+import { getFirestore, doc } from 'firebase/firestore';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 function getAuthErrorMessage(error: any): string {
     switch (error.code) {
@@ -55,13 +57,24 @@ export function initiateEmailSignUp(authInstance: Auth, email: string, password:
 export function initiateEmailSignIn(authInstance: Auth, email: string, password: string): void {
   signInWithEmailAndPassword(authInstance, email, password)
     .catch((signInError) => {
-        // If sign-in fails because the user is not found or credentials are bad, try to create an account.
-        // This is a simplified flow for demo purposes. "auth/invalid-credential" can mean user not found or wrong password.
+        // If sign-in fails because the user is not found, try to create an account.
         if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
             createUserWithEmailAndPassword(authInstance, email, password)
+                .then(userCredential => {
+                    // When a new user is created via the login page, create a corresponding user document
+                    const user = userCredential.user;
+                    const db = getFirestore(authInstance.app);
+                    const userDocRef = doc(db, 'users', user.uid);
+                    const newUserDoc = {
+                        id: user.uid,
+                        email: user.email,
+                        username: user.email?.split('@')[0] || `user_${user.uid.substring(0,5)}`,
+                        roleId: null, // Assign null role initially, admin can set it later
+                    };
+                    setDocumentNonBlocking(userDocRef, newUserDoc, {});
+                })
                 .catch((signUpError) => {
-                    // If sign up also fails, it's likely the original error was the correct one (e.g. wrong password for an existing user).
-                    // We'll show the original sign-in error to the user.
+                    // If sign-up fails, it's likely the original error was correct (e.g. wrong password).
                     toast({
                         variant: 'destructive',
                         title: 'Login Failed',
@@ -69,7 +82,7 @@ export function initiateEmailSignIn(authInstance: Auth, email: string, password:
                     });
                 });
         } else {
-            // For other specific sign-in errors (like user disabled), show the error.
+            // For other specific sign-in errors, show the appropriate message.
             toast({
                 variant: 'destructive',
                 title: 'Login Failed',
@@ -78,6 +91,7 @@ export function initiateEmailSignIn(authInstance: Auth, email: string, password:
         }
     });
 }
+
 
 /** Initiate password reset email (non-blocking). */
 export function initiatePasswordReset(authInstance: Auth, email: string): void {
