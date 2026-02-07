@@ -1,5 +1,6 @@
 const dictionary = {
     "common": {
+        "dir": "rtl",
         "email": "البريد الإلكتروني",
         "password": "كلمة المرور",
         "name": "الاسم",
@@ -113,6 +114,7 @@ const dictionary = {
     "employeeProfile": {
         "title": "الملف الشخصي للموظف",
         "backToEmployees": "العودة إلى الموظفين",
+        "generateIdCard": "إصدار بطاقة تعريف",
         "tabs": {
             "details": "التفاصيل",
             "advances": "السلفيات",
@@ -603,9 +605,15 @@ const dictionary = {
         "reauthFailedDescription": "كلمة المرور الحالية التي أدخلتها غير صحيحة. الرجاء المحاولة مرة أخرى.",
         "updateFailed": "فشل التحديث",
         "updateFailedDescription": "حدث خطأ أثناء تحديث كلمة المرور الخاصة بك. الرجاء المحاولة مرة أخرى."
+    },
+    "idCard": {
+        "title": "بطاقة تعريف الموظف",
+        "employeeId": "رقم الموظف",
+        "validThru": "صالحة حتى",
+        "phone": "الهاتف",
+        "address": "العنوان",
+        "authorization": "تخول هذه البطاقة حاملها الدخول إلى كافة مرافق الجامعة العامة والخاصة وفقاً للوائح المؤسسة."
     }
 };
 
 export default dictionary;
-
-    

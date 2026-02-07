@@ -9,15 +9,18 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
-import { ArrowLeft, Mail, Phone, Building, Calendar, Wallet, Briefcase, Cake, Fingerprint, GraduationCap, Home } from "lucide-react";
+import { ArrowLeft, Mail, Phone, Building, Calendar, Wallet, Briefcase, Cake, Fingerprint, GraduationCap, Home, UserSquare } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { format } from "date-fns";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
 import { useParams } from "next/navigation";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PrintableContent } from "@/components/PrintableContent";
+import { EmployeeIdCard } from "@/components/certificates/EmployeeIdCard";
 
 
 export default function EmployeeProfilePage() {
@@ -25,6 +28,7 @@ export default function EmployeeProfilePage() {
   const { employeeId, lang } = params;
   const dict = useDictionary();
   const firestore = useFirestore();
+  const [isIdCardOpen, setIsIdCardOpen] = useState(false);
 
   const employeeDocRef = useMemoFirebase(() => doc(firestore, "employees", employeeId), [firestore, employeeId]);
   const { data: employeeData, isLoading: employeeLoading } = useDoc<any>(employeeDocRef);
@@ -44,7 +48,10 @@ export default function EmployeeProfilePage() {
   const attendanceQuery = useMemoFirebase(() => query(collection(firestore, "attendances"), where("employeeId", "==", employeeId)), [firestore, employeeId]);
   const { data: attendanceData, isLoading: attendanceLoading } = useCollection<any>(attendanceQuery);
   
-  const isLoading = employeeLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading || advancesLoading || attendanceLoading;
+  const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
+  const { data: settingsData, isLoading: settingsLoading } = useDoc<any>(settingsDocRef);
+  
+  const isLoading = employeeLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading || advancesLoading || attendanceLoading || settingsLoading;
 
   const employeeDetails = useMemo(() => {
     if (!employeeData || !departmentsData || !jobTitlesData || !salaryGradesData) {
@@ -95,12 +102,18 @@ export default function EmployeeProfilePage() {
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
       <PageHeader title={isLoading || !employeeDetails ? dict.employeeProfile.title : employeeDetails.name}>
-        <Button asChild variant="outline">
-          <Link href={`/${lang}/employees`}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            {dict.employeeProfile.backToEmployees}
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+            <Button onClick={() => setIsIdCardOpen(true)}>
+              <UserSquare className="mr-2 h-4 w-4" />
+              {dict.employeeProfile.generateIdCard}
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={`/${lang}/employees`}>
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                {dict.employeeProfile.backToEmployees}
+              </Link>
+            </Button>
+        </div>
       </PageHeader>
       
       {isLoading ? (
@@ -317,6 +330,17 @@ export default function EmployeeProfilePage() {
             </CardContent>
         </Card>
       )}
+
+      <Dialog open={isIdCardOpen} onOpenChange={setIsIdCardOpen}>
+          <DialogContent className="max-w-4xl">
+              <DialogHeader>
+                  <DialogTitle>{dict.idCard.title}</DialogTitle>
+              </DialogHeader>
+              <PrintableContent>
+                  {employeeDetails && settingsData && <EmployeeIdCard employee={employeeDetails} settings={settingsData} />}
+              </PrintableContent>
+          </DialogContent>
+      </Dialog>
     </div>
   );
 }

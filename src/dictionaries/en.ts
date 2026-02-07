@@ -1,5 +1,6 @@
 const dictionary = {
     "common": {
+        "dir": "ltr",
         "email": "Email",
         "password": "Password",
         "name": "Name",
@@ -113,6 +114,7 @@ const dictionary = {
     "employeeProfile": {
         "title": "Employee Profile",
         "backToEmployees": "Back to Employees",
+        "generateIdCard": "Generate ID Card",
         "tabs": {
             "details": "Details",
             "advances": "Advances",
@@ -603,9 +605,15 @@ const dictionary = {
         "reauthFailedDescription": "The current password you entered is incorrect. Please try again.",
         "updateFailed": "Update Failed",
         "updateFailedDescription": "An error occurred while updating your password. Please try again."
+    },
+    "idCard": {
+        "title": "Employee ID Card",
+        "employeeId": "Employee ID",
+        "validThru": "Valid Thru",
+        "phone": "Phone",
+        "address": "Address",
+        "authorization": "This card authorizes the holder access to all general and special university facilities in accordance with institutional regulations."
     }
 };
 
 export default dictionary;
-
-    
