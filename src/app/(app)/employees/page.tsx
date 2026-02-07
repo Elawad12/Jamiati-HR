@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/dialog";
 import { AddEmployeeForm } from "@/components/add-employee-form";
 import { EditEmployeeForm } from "@/components/edit-employee-form";
+import { useRouter } from "next/navigation";
 
 
 export default function EmployeesPage() {
@@ -49,6 +50,7 @@ export default function EmployeesPage() {
   const [selectedEmployee, setSelectedEmployee] = React.useState<any | null>(null);
   const [searchTerm, setSearchTerm] = React.useState("");
   const firestore = useFirestore();
+  const router = useRouter();
 
   const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
   const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
@@ -74,6 +76,10 @@ export default function EmployeesPage() {
   const handleEdit = (employee: any) => {
     setSelectedEmployee(employee);
     setEditDialogOpen(true);
+  };
+
+  const handleViewProfile = (employeeId: string) => {
+    router.push(`/employees/${employeeId}`);
   };
 
   const employees = React.useMemo(() => {
@@ -221,7 +227,7 @@ export default function EmployeesPage() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => handleEdit(employee)}>Edit</DropdownMenuItem>
-                            <DropdownMenuItem>View Profile</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleViewProfile(employee.id)}>View Profile</DropdownMenuItem>
                             <DropdownMenuItem 
                                 className={employee.status === 'Active' ? "text-destructive" : ""}
                                 onClick={() => handleToggleStatus(employee.id, employee.status)}>
