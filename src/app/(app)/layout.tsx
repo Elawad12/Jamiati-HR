@@ -29,10 +29,11 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { useUser, useAuth } from "@/firebase";
+import { useUser, useAuth, useFirestore } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { signOut } from "firebase/auth";
+import { collection, doc, getDocs, writeBatch } from "firebase/firestore";
 
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
@@ -45,9 +46,28 @@ const navItems = [
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
 
+const defaultRoles = [
+    { 
+        id: 'hr_manager', 
+        name: 'مدير الموارد البشرية', 
+        permissions: ['manage_employees', 'view_employees', 'manage_payroll', 'view_payroll', 'manage_settings', 'view_reports', 'manage_roles'] 
+    },
+    { 
+        id: 'hr_assistant', 
+        name: 'مساعد موارد بشرية', 
+        permissions: ['view_employees', 'manage_employees', 'view_reports', 'manage_payroll'] 
+    },
+    { 
+        id: 'employee', 
+        name: 'موظف', 
+        permissions: [] 
+    }
+];
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
 
   useEffect(() => {
@@ -55,6 +75,31 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       router.push('/login');
     }
   }, [isUserLoading, user, router]);
+
+  // Seed initial roles if they don't exist
+  useEffect(() => {
+    const seedRoles = async () => {
+        if (!firestore) return;
+        const rolesRef = collection(firestore, 'roles');
+        try {
+            const snapshot = await getDocs(rolesRef);
+            if (snapshot.empty) {
+                const batch = writeBatch(firestore);
+                defaultRoles.forEach(roleData => {
+                    const docRef = doc(firestore, 'roles', roleData.id);
+                    batch.set(docRef, roleData);
+                });
+                await batch.commit();
+            }
+        } catch (error) {
+            console.error("Error seeding roles: ", error);
+        }
+    };
+    if (firestore && user) { // Only run if firestore is available and user is logged in
+        seedRoles();
+    }
+  }, [firestore, user]);
+
 
   const handleLogout = async () => {
     try {
