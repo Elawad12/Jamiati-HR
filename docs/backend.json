@@ -1,0 +1,407 @@
+{
+  "entities": {
+    "Employee": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Employee",
+      "type": "object",
+      "description": "Represents an employee within the Jamiati HR system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Employee entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the employee."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the employee."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the employee.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The phone number of the employee."
+        },
+        "departmentId": {
+          "type": "string",
+          "description": "Reference to Department. (Relationship: Department 1:N Employee)"
+        },
+        "jobTitleId": {
+          "type": "string",
+          "description": "Reference to JobTitle. (Relationship: JobTitle 1:N Employee)"
+        },
+        "hireDate": {
+          "type": "string",
+          "description": "The date the employee was hired.",
+          "format": "date-time"
+        },
+        "salaryGradeId": {
+          "type": "string",
+          "description": "Reference to SalaryGrade. (Relationship: SalaryGrade 1:N Employee)"
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "departmentId",
+        "jobTitleId",
+        "hireDate",
+        "salaryGradeId"
+      ]
+    },
+    "Department": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Department",
+      "type": "object",
+      "description": "Represents a department within the university.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Department entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the department."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the department."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "JobTitle": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "JobTitle",
+      "type": "object",
+      "description": "Represents a job title within the university.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the JobTitle entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the job."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the job title."
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ]
+    },
+    "SalaryGrade": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SalaryGrade",
+      "type": "object",
+      "description": "Represents a salary grade and step within the Sudanese system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SalaryGrade entity."
+        },
+        "grade": {
+          "type": "number",
+          "description": "The grade level of the salary."
+        },
+        "step": {
+          "type": "number",
+          "description": "The step within the salary grade."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount of salary for this grade and step."
+        }
+      },
+      "required": [
+        "id",
+        "grade",
+        "step",
+        "amount"
+      ]
+    },
+    "Payroll": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payroll",
+      "type": "object",
+      "description": "Represents a payroll record for an employee.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Payroll entity."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N Payroll)"
+        },
+        "paymentDate": {
+          "type": "string",
+          "description": "The date the employee was paid.",
+          "format": "date-time"
+        },
+        "grossSalary": {
+          "type": "number",
+          "description": "The gross salary amount."
+        },
+        "deductions": {
+          "type": "number",
+          "description": "The total deductions amount."
+        },
+        "netSalary": {
+          "type": "number",
+          "description": "The net salary amount (gross salary minus deductions)."
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "paymentDate",
+        "grossSalary",
+        "deductions",
+        "netSalary"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Jamiati HR system. Note: This entity does NOT store authentication data such as passwords.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "The username of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user.",
+          "format": "email"
+        },
+        "roleId": {
+          "type": "string",
+          "description": "Reference to Role. (Relationship: Role 1:N User)"
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email",
+        "roleId"
+      ]
+    },
+    "Role": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Role",
+      "type": "object",
+      "description": "Represents a role within the Jamiati HR system, defining user access permissions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Role entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the role (e.g., Administrator, HR Manager, Employee)."
+        },
+        "permissions": {
+          "type": "array",
+          "description": "Array of permissions associated with the role.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "permissions"
+      ]
+    },
+    "BackupLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "BackupLog",
+      "type": "object",
+      "description": "Represents a log entry for automated backups.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the BackupLog entity."
+        },
+        "backupTime": {
+          "type": "string",
+          "description": "The date and time the backup was performed.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the backup (e.g., Success, Failed)."
+        },
+        "message": {
+          "type": "string",
+          "description": "A message providing details about the backup process."
+        }
+      },
+      "required": [
+        "id",
+        "backupTime",
+        "status"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/employees/{employeeId}",
+        "definition": {
+          "entityName": "Employee",
+          "schema": {
+            "$ref": "#/backend/entities/Employee"
+          },
+          "description": "Stores employee data. Includes employeeId as document id.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier of the employee."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/departments/{departmentId}",
+        "definition": {
+          "entityName": "Department",
+          "schema": {
+            "$ref": "#/backend/entities/Department"
+          },
+          "description": "Stores department information. Includes departmentId as document id.",
+          "params": [
+            {
+              "name": "departmentId",
+              "description": "The unique identifier of the department."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/job_titles/{jobTitleId}",
+        "definition": {
+          "entityName": "JobTitle",
+          "schema": {
+            "$ref": "#/backend/entities/JobTitle"
+          },
+          "description": "Stores job title information. Includes jobTitleId as document id.",
+          "params": [
+            {
+              "name": "jobTitleId",
+              "description": "The unique identifier of the job title."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/salary_grades/{salaryGradeId}",
+        "definition": {
+          "entityName": "SalaryGrade",
+          "schema": {
+            "$ref": "#/backend/entities/SalaryGrade"
+          },
+          "description": "Stores salary grade information. Includes salaryGradeId as document id.",
+          "params": [
+            {
+              "name": "salaryGradeId",
+              "description": "The unique identifier of the salary grade."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/payrolls/{payrollId}",
+        "definition": {
+          "entityName": "Payroll",
+          "schema": {
+            "$ref": "#/backend/entities/Payroll"
+          },
+          "description": "Stores payroll data. Includes payrollId as document id.",
+          "params": [
+            {
+              "name": "payrollId",
+              "description": "The unique identifier of the payroll record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Includes userId as document id.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles/{roleId}",
+        "definition": {
+          "entityName": "Role",
+          "schema": {
+            "$ref": "#/backend/entities/Role"
+          },
+          "description": "Stores role information. Includes roleId as document id.",
+          "params": [
+            {
+              "name": "roleId",
+              "description": "The unique identifier of the role."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/backup_logs/{backupLogId}",
+        "definition": {
+          "entityName": "BackupLog",
+          "schema": {
+            "$ref": "#/backend/entities/BackupLog"
+          },
+          "description": "Stores backup logs. Includes backupLogId as document id.",
+          "params": [
+            {
+              "name": "backupLogId",
+              "description": "The unique identifier of the backup log."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the Jamiati HR system, focusing on security, scalability, and ease of debugging. The design prioritizes Authorization Independence by denormalizing relevant authorization data, avoiding chained `get()` calls in security rules.  Data is segregated into collections based on access patterns, enabling straightforward security rule definitions.  The use of path-based ownership and membership maps enhances security and simplifies list operations (QAPs).  Explicit state modeling and consistent naming conventions improve data clarity and maintainability.\n\nSpecifically:\n\n*   `/employees`: Stores employee data. `departmentId`, `jobTitleId`, and `salaryGradeId` fields are used for relationship management.\n*   `/departments`: Stores department information.\n*   `/job_titles`: Stores job title information.\n*   `/salary_grades`: Stores salary grade information.\n*   `/payrolls`: Stores payroll data.  `employeeId` field is used for relationship management.\n*   `/users/{userId}`: Stores user profiles.  Path-based ownership ensures that only the user can access their profile data.\n*   `/roles`: Stores role information.\n*   `/backup_logs`: Stores backup logs.  Accessible to administrators only (requires a separate mechanism for admin role assignment).\n\nAuthorization Independence:\n\n*   The primary method for ensuring Authorization Independence is to avoid complex `get()` calls in security rules. Role-based access control is implemented with a separate roles collection, avoiding the need to fetch user roles from their documents during authorization. While the data model doesn't explicitly denormalize authorization data into every document, the design allows for efficient queries and rule definitions based on document paths and properties.\n\nQAPs (Rules are not Filters):\n\n*   The structure supports secure `list` operations by segregating data based on access patterns. For example, employee data is stored in the `/employees` collection, and security rules can be applied to control access to this collection based on the user's role and permissions, retrieved through a dedicated function rather than filtering based on document content. Backups are accessible only to administrators, meaning there's no need to design rules that filter results. Payroll information might be restricted to HR managers and the employee themselves, which can be implemented without having to load and filter all payroll documents.\n"
+  }
+}

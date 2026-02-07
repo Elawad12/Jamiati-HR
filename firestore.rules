@@ -1,0 +1,205 @@
+/**
+ * This ruleset enforces a security model for the Jamiati HR system that combines
+ * strict user-ownership for personal profiles with a role-based access control
+ * system for administrative and system-wide data.
+ *
+ * Core Philosophy:
+ * - User data is private: A user can only access their own document in the `/users` collection.
+ * - Administrative data is protected: Collections like `/employees`, `/payrolls`, and `/backup_logs`
+ *   can only be modified by users with administrative privileges.
+ * - General information is readable: Non-sensitive data like department lists and job titles
+ *   are readable by any authenticated user to populate UI elements, but are still protected from public writes.
+ *
+ * Data Structure:
+ * The data is organized into a flat hierarchy of top-level collections. There are no nested
+ * user-specific subcollections. Relationships between entities (e.g., an employee and their
+ * department) are managed via stored ID fields.
+ *
+ * Key Security Decisions:
+ * - Role-Based Access via Custom Claims: Administrative privileges are determined by a custom
+ *   authentication claim (`request.auth.token.admin == true`). This is a highly performant and secure
+ *   method that avoids slow and costly Firestore `get()` calls in rules. An administrator must be
+ *   assigned this claim through a backend process (e.g., a Cloud Function).
+ * - User Listing Disabled: The ability to list all documents in the `/users` collection is
+ *   explicitly disabled to protect user privacy and prevent data scraping.
+ * - Sensitive Data Lockdown: Collections containing sensitive information, such as `/payrolls`
+ *   and `/backup_logs`, are locked down to be accessible only by administrators for all operations.
+ * - Default Secure Posture: All access is denied by default. Rules only grant permissions explicitly.
+ *
+ * Denormalization for Authorization:
+ * This ruleset relies on custom claims for role-based authorization, which is a form of
+ * denormalization where the user's role is copied into their authentication token. This avoids
+ * needing to read a user's profile or a separate roles document to check their permissions,
+ * leading to faster and more efficient rule execution.
+ *
+ * Structural Segregation:
+ * The design uses separate top-level collections for different types of data (e.g., `users`, `employees`,
+ * `payrolls`). This structural separation allows for clear, distinct security rules for each
+ * data type, preventing sensitive data from being accidentally exposed through broad list queries.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------
+    // Helper Functions
+    // --------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user is the owner of the resource
+     * by comparing their UID to a given userId.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if the authenticated user has administrative privileges.
+     * This relies on a custom claim `admin` being set to `true` on the user's auth token.
+     */
+    function isAdmin() {
+      return request.auth.token.admin == true;
+    }
+
+    /**
+     * Verifies that a document being updated or deleted actually exists.
+     * This prevents write operations on non-existent paths.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * Enforces that the document ID in the path matches the 'id' field within the user document.
+     * On create, it checks the incoming data.
+     * On update, it ensures the 'id' field is immutable.
+     */
+    function userDataIdMatchesPath(userId) {
+      // On create, `resource` is null. We check the incoming data.
+      let isCreating = resource == null;
+      // On update, `resource` exists. We check that the ID is not being changed.
+      let isUpdating = resource != null;
+
+      return (isCreating && request.resource.data.id == userId) ||
+             (isUpdating && request.resource.data.id == resource.data.id);
+    }
+
+    // --------------------------------
+    // Collection Rules
+    // --------------------------------
+
+    /**
+     * @description Stores employee data. Readable by any signed-in user, but only writable by administrators.
+     * @path /employees/{employeeId}
+     * @allow (get) A signed-in user reads an employee's profile.
+     * @deny (create) A non-admin user tries to create a new employee record.
+     * @principle Separates read access for internal users from write access for administrators.
+     */
+    match /employees/{employeeId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin() && isExistingDoc();
+    }
+
+    /**
+     * @description Stores department information. Readable by any signed-in user, but only writable by administrators.
+     * @path /departments/{departmentId}
+     * @allow (list) A signed-in user lists all departments to populate a dropdown.
+     * @deny (update) A regular user tries to rename a department.
+     * @principle Allows general data to be read by authenticated app users while protecting it from unauthorized modification.
+     */
+    match /departments/{departmentId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin() && isExistingDoc();
+    }
+
+    /**
+     * @description Stores job title information. Readable by any signed-in user, but only writable by administrators.
+     * @path /job_titles/{jobTitleId}
+     * @allow (get) A signed-in user reads a job description.
+     * @deny (create) A regular user tries to add a new job title.
+     * @principle Allows general data to be read by authenticated app users while protecting it from unauthorized modification.
+     */
+    match /job_titles/{jobTitleId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin() && isExistingDoc();
+    }
+
+    /**
+     * @description Stores salary grade information. Readable by any signed-in user, but only writable by administrators.
+     * @path /salary_grades/{salaryGradeId}
+     * @allow (list) A signed-in user lists available salary grades.
+     * @deny (delete) A regular user tries to delete a salary grade.
+     * @principle Allows general data to be read by authenticated app users while protecting it from unauthorized modification.
+     */
+    match /salary_grades/{salaryGradeId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin() && isExistingDoc();
+    }
+
+    /**
+     * @description Stores sensitive payroll data. All access is restricted to administrators.
+     * @path /payrolls/{payrollId}
+     * @allow (get) An admin user retrieves a payroll record for auditing.
+     * @deny (get) A regular signed-in user tries to read any payroll record.
+     * @principle Enforces strict confidentiality for highly sensitive financial data.
+     */
+    match /payrolls/{payrollId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin() && isExistingDoc();
+    }
+
+    /**
+     * @description Stores user profiles. A user can only access their own document.
+     * @path /users/{userId}
+     * @allow (create) A new user with auth UID 'user123' creates their profile at `/users/user123`.
+     * @deny (get) User 'user123' tries to read the profile at `/users/user456`.
+     * @deny (list) Any user tries to list all documents in the `/users` collection.
+     * @principle Restricts access to a user's own data tree and enforces relational integrity.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && userDataIdMatchesPath(userId);
+      allow update: if isOwner(userId) && isExistingDoc() && userDataIdMatchesPath(userId);
+      allow delete: if isOwner(userId) && isExistingDoc();
+    }
+
+    /**
+     * @description Stores role definitions. Readable by any signed-in user, but only writable by administrators.
+     * @path /roles/{roleId}
+     * @allow (list) A signed-in user's client app fetches all roles to display in a user management UI.
+     * @deny (create) A non-admin user tries to create a new role.
+     * @principle Allows role information to be publicly readable within the system while restricting modifications to admins.
+     */
+    match /roles/{roleId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin() && isExistingDoc();
+    }
+
+    /**
+     * @description Stores system backup logs. All access is restricted to administrators.
+     * @path /backup_logs/{backupLogId}
+     * @allow (get) An admin user checks the status of a recent backup.
+     * @deny (list) A regular signed-in user tries to list backup logs.
+     * @principle Secures critical operational logs, ensuring they can only be accessed by privileged accounts.
+     */
+    match /backup_logs/{backupLogId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin() && isExistingDoc();
+    }
+  }
+}
