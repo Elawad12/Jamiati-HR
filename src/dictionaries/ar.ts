@@ -430,7 +430,7 @@ const dictionary = {
         "tabs": {
             "salary": "تقارير الرواتب",
             "employee": "بيانات الموظفين",
-            "attendance": "الحض attendance",
+            "attendance": "الحضور",
             "certificates": "الشهادات",
             "official": "تقارير رسمية"
         },
