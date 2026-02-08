@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/page-header";
-import { useCollection, useDoc, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError } from "@/firebase";
+import { useCollection, useDoc, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, useUser } from "@/firebase";
 import { collection, doc, getDocs, query, writeBatch } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
@@ -34,35 +34,36 @@ export default function PayrollPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isPayrollRunning, setIsPayrollRunning] = React.useState(false);
+  const { isUserLoading } = useUser();
 
 
-  const payrollRunsQuery = useMemoFirebase(() => collection(firestore, 'payroll_runs'), [firestore]);
+  const payrollRunsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'payroll_runs'), [firestore, isUserLoading]);
   const { data: payrollRunsData, isLoading: payrollRunsLoading } = useCollection<any>(payrollRunsQuery);
 
-  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const employeesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'employees'), [firestore, isUserLoading]);
   const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
   
-  const jobTitlesQuery = useMemoFirebase(() => collection(firestore, 'job_titles'), [firestore]);
+  const jobTitlesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'job_titles'), [firestore, isUserLoading]);
   const { data: jobTitlesData, isLoading: jobTitlesLoading } = useCollection<any>(jobTitlesQuery);
 
-  const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
+  const salaryGradesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'salary_grades'), [firestore, isUserLoading]);
   const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
   
-  const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
+  const settingsDocRef = useMemoFirebase(() => isUserLoading ? null : doc(firestore, 'settings', 'general'), [firestore, isUserLoading]);
   const { data: settingsData, isLoading: settingsLoading } = useDoc<any>(settingsDocRef);
   
-  const allAdvancesQuery = useMemoFirebase(() => collection(firestore, 'advances'), [firestore]);
+  const allAdvancesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'advances'), [firestore, isUserLoading]);
   const { data: allAdvancesData, isLoading: advancesLoading } = useCollection<any>(allAdvancesQuery);
   const advancesData = React.useMemo(() => {
     if (!allAdvancesData) return [];
     return allAdvancesData.filter(adv => adv.status === 'Pending');
   }, [allAdvancesData]);
   
-  const payrollComponentsQuery = useMemoFirebase(() => collection(firestore, 'payroll_components'), [firestore]);
+  const payrollComponentsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'payroll_components'), [firestore, isUserLoading]);
   const { data: payrollComponentsData, isLoading: payrollComponentsLoading } = useCollection<any>(payrollComponentsQuery);
 
 
-  const isLoading = payrollRunsLoading || employeesLoading || salaryGradesLoading || settingsLoading || jobTitlesLoading || advancesLoading || payrollComponentsLoading;
+  const isLoading = isUserLoading || payrollRunsLoading || employeesLoading || salaryGradesLoading || settingsLoading || jobTitlesLoading || advancesLoading || payrollComponentsLoading;
 
   const { lastPayrollRun, nextPayrollDate, payrollHistory } = React.useMemo(() => {
     if (!payrollRunsData) {

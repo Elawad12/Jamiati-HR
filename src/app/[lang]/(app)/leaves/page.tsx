@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/page-header";
-import { useCollection, useFirestore, useMemoFirebase, updateDocumentNonBlocking } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, updateDocumentNonBlocking, useUser } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -25,14 +25,15 @@ export default function LeavesPage() {
   const [addDialogOpen, setAddDialogOpen] = React.useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
+  const { isUserLoading } = useUser();
 
-  const leavesQuery = useMemoFirebase(() => collection(firestore, 'leaves'), [firestore]);
+  const leavesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'leaves'), [firestore, isUserLoading]);
   const { data: leavesData, isLoading: leavesLoading } = useCollection<any>(leavesQuery);
 
-  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const employeesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'employees'), [firestore, isUserLoading]);
   const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
   
-  const isLoading = leavesLoading || employeesLoading;
+  const isLoading = isUserLoading || leavesLoading || employeesLoading;
 
   const handleStatusUpdate = (leaveId: string, status: 'Approved' | 'Rejected', employeeName: string) => {
     if (!firestore) return;

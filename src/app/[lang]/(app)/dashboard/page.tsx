@@ -4,7 +4,7 @@ import { Users, Building, Wallet, Activity, Archive, Package, DollarSign } from 
 import React from "react";
 import { Bar, BarChart, Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { useCollection, useFirestore, useMemoFirebase, useDoc } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useDoc, useUser } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -51,8 +51,9 @@ const chartConfig = {
 export default function DashboardPage() {
   const dict = useDictionary();
   const firestore = useFirestore();
+  const { isUserLoading } = useUser();
 
-  const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
+  const settingsDocRef = useMemoFirebase(() => isUserLoading ? null : doc(firestore, 'settings', 'general'), [firestore, isUserLoading]);
   const { data: settingsData, isLoading: settingsLoading } = useDoc<any>(settingsDocRef);
 
   const currentYear = settingsData?.currentFiscalYear || new Date().getFullYear();
@@ -63,16 +64,16 @@ export default function DashboardPage() {
     setSelectedYear(currentYear);
   }, [currentYear]);
 
-  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const employeesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'employees'), [firestore, isUserLoading]);
   const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
 
-  const departmentsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+  const departmentsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'departments'), [firestore, isUserLoading]);
   const { data: departmentsData, isLoading: departmentsLoading } = useCollection<any>(departmentsQuery);
 
-  const payrollRunsQuery = useMemoFirebase(() => collection(firestore, 'payroll_runs'), [firestore]);
+  const payrollRunsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'payroll_runs'), [firestore, isUserLoading]);
   const { data: payrollRunsData, isLoading: payrollsLoading } = useCollection<any>(payrollRunsQuery);
   
-  const isLoading = employeesLoading || departmentsLoading || payrollsLoading || settingsLoading;
+  const isLoading = isUserLoading || employeesLoading || departmentsLoading || payrollsLoading || settingsLoading;
 
   chartConfig.employees.label = dict.dashboard.employeesChartLabel;
   chartConfig.salary.label = dict.dashboard.salaryChartLabel;

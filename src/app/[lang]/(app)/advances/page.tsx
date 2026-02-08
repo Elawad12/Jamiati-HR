@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/page-header";
-import { useCollection, useFirestore, useMemoFirebase, deleteDocumentNonBlocking } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, deleteDocumentNonBlocking, useUser } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -30,14 +30,15 @@ export default function AdvancesPage() {
   const [searchTerm, setSearchTerm] = React.useState("");
   const firestore = useFirestore();
   const { toast } = useToast();
+  const { isUserLoading } = useUser();
 
-  const advancesQuery = useMemoFirebase(() => collection(firestore, 'advances'), [firestore]);
+  const advancesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'advances'), [firestore, isUserLoading]);
   const { data: advancesData, isLoading: advancesLoading } = useCollection<any>(advancesQuery);
 
-  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const employeesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'employees'), [firestore, isUserLoading]);
   const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
   
-  const isLoading = advancesLoading || employeesLoading;
+  const isLoading = isUserLoading || advancesLoading || employeesLoading;
 
   const handleDeleteRequest = (advance: any) => {
     setAdvanceToDelete(advance);

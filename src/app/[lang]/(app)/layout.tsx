@@ -29,9 +29,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   
   const settingsDocRef = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || isUserLoading) return null;
     return doc(firestore, 'settings', 'general');
-  }, [firestore]);
+  }, [firestore, isUserLoading]);
   const { data: settingsData } = useDoc<any>(settingsDocRef);
   
   const userAvatar = PlaceHolderImages.find(p => p.id === 'user-avatar-1');

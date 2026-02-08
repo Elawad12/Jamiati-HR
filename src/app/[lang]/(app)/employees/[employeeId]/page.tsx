@@ -1,6 +1,6 @@
 "use client";
 
-import { useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase";
+import { useDoc, useFirestore, useMemoFirebase, useCollection, useUser } from "@/firebase";
 import { doc, collection } from "firebase/firestore";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -29,37 +29,38 @@ export default function EmployeeProfilePage() {
   const dict = useDictionary();
   const firestore = useFirestore();
   const [isIdCardOpen, setIsIdCardOpen] = useState(false);
+  const { isUserLoading } = useUser();
 
-  const employeeDocRef = useMemoFirebase(() => doc(firestore, "employees", employeeId), [firestore, employeeId]);
+  const employeeDocRef = useMemoFirebase(() => isUserLoading ? null : doc(firestore, "employees", employeeId), [firestore, employeeId, isUserLoading]);
   const { data: employeeData, isLoading: employeeLoading } = useDoc<any>(employeeDocRef);
 
-  const departmentsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+  const departmentsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'departments'), [firestore, isUserLoading]);
   const { data: departmentsData, isLoading: departmentsLoading } = useCollection<any>(departmentsQuery);
 
-  const jobTitlesQuery = useMemoFirebase(() => collection(firestore, 'job_titles'), [firestore]);
+  const jobTitlesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'job_titles'), [firestore, isUserLoading]);
   const { data: jobTitlesData, isLoading: jobTitlesLoading } = useCollection<any>(jobTitlesQuery);
 
-  const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
+  const salaryGradesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'salary_grades'), [firestore, isUserLoading]);
   const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
   
-  const allAdvancesQuery = useMemoFirebase(() => collection(firestore, 'advances'), [firestore]);
+  const allAdvancesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'advances'), [firestore, isUserLoading]);
   const { data: allAdvancesData, isLoading: advancesLoading } = useCollection<any>(allAdvancesQuery);
   const advancesData = useMemo(() => {
       if (!allAdvancesData) return [];
       return allAdvancesData.filter(adv => adv.employeeId === employeeId);
   }, [allAdvancesData, employeeId]);
 
-  const allAttendanceQuery = useMemoFirebase(() => collection(firestore, 'attendances'), [firestore]);
+  const allAttendanceQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'attendances'), [firestore, isUserLoading]);
   const { data: allAttendanceData, isLoading: attendanceLoading } = useCollection<any>(allAttendanceQuery);
   const attendanceData = useMemo(() => {
     if (!allAttendanceData) return [];
     return allAttendanceData.filter(att => att.employeeId === employeeId);
   }, [allAttendanceData, employeeId]);
   
-  const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
+  const settingsDocRef = useMemoFirebase(() => isUserLoading ? null : doc(firestore, 'settings', 'general'), [firestore, isUserLoading]);
   const { data: settingsData, isLoading: settingsLoading } = useDoc<any>(settingsDocRef);
   
-  const isLoading = employeeLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading || advancesLoading || attendanceLoading || settingsLoading;
+  const isLoading = isUserLoading || employeeLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading || advancesLoading || attendanceLoading || settingsLoading;
 
   const employeeDetails = useMemo(() => {
     if (!employeeData || !departmentsData || !jobTitlesData || !salaryGradesData) {

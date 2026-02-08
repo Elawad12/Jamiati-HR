@@ -34,7 +34,7 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { useCollection, useFirestore, useMemoFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking, useUser } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -89,20 +89,21 @@ export default function EmployeesPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const { isUserLoading } = useUser();
 
-  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const employeesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'employees'), [firestore, isUserLoading]);
   const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
 
-  const departmentsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+  const departmentsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'departments'), [firestore, isUserLoading]);
   const { data: departmentsData, isLoading: departmentsLoading } = useCollection<any>(departmentsQuery);
 
-  const jobTitlesQuery = useMemoFirebase(() => collection(firestore, 'job_titles'), [firestore]);
+  const jobTitlesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'job_titles'), [firestore, isUserLoading]);
   const { data: jobTitlesData, isLoading: jobTitlesLoading } = useCollection<any>(jobTitlesQuery);
 
-  const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
+  const salaryGradesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'salary_grades'), [firestore, isUserLoading]);
   const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
 
-  const isLoading = employeesLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading;
+  const isLoading = isUserLoading || employeesLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading;
   
   const handleActivationRequest = (employee: any) => {
     setEmployeeToActivate(employee);
@@ -471,5 +472,3 @@ export default function EmployeesPage() {
     </div>
   );
 }
-
-    

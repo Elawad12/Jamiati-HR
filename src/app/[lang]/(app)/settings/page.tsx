@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useCollection, useDoc, useFirestore, useMemoFirebase, updateDocumentNonBlocking, addDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
+import { useCollection, useDoc, useFirestore, useMemoFirebase, updateDocumentNonBlocking, addDocumentNonBlocking, deleteDocumentNonBlocking, useUser } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -104,6 +104,7 @@ export default function SettingsPage() {
   const dict = useDictionary();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const { isUserLoading } = useUser();
 
   const availablePermissions = Object.entries(dict.settings.permissions).map(([id, label]) => ({ id, label }));
 
@@ -130,49 +131,28 @@ export default function SettingsPage() {
     itemToDelete: null as {id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role' | 'payrollComponent'} | null
   });
 
-  const salaryGradesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'salary_grades');
-  }, [firestore]);
+  const salaryGradesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'salary_grades'), [firestore, isUserLoading]);
   const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
   
-  const rolesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'roles');
-  }, [firestore]);
+  const rolesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'roles'), [firestore, isUserLoading]);
   const { data: rolesData, isLoading: rolesLoading } = useCollection<any>(rolesQuery);
 
-  const departmentsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'departments');
-  }, [firestore]);
+  const departmentsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'departments'), [firestore, isUserLoading]);
   const { data: departmentsData, isLoading: departmentsLoading } = useCollection<any>(departmentsQuery);
 
-  const jobTitlesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'job_titles');
-  }, [firestore]);
+  const jobTitlesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'job_titles'), [firestore, isUserLoading]);
   const { data: jobTitlesData, isLoading: jobTitlesLoading } = useCollection<any>(jobTitlesQuery);
 
-  const settingsDocRef = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return doc(firestore, 'settings', 'general');
-  }, [firestore]);
+  const settingsDocRef = useMemoFirebase(() => isUserLoading ? null : doc(firestore, 'settings', 'general'), [firestore, isUserLoading]);
   const { data: settingsData, isLoading: settingsLoading } = useDoc<GeneralSettingsForm>(settingsDocRef);
   
-  const backupLogsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'backup_logs');
-  }, [firestore]);
+  const backupLogsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'backup_logs'), [firestore, isUserLoading]);
   const { data: backupLogsData, isLoading: backupLogsLoading } = useCollection<any>(backupLogsQuery);
 
-  const payrollComponentsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'payroll_components');
-  }, [firestore]);
+  const payrollComponentsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'payroll_components'), [firestore, isUserLoading]);
   const { data: payrollComponentsData, isLoading: payrollComponentsLoading } = useCollection<any>(payrollComponentsQuery);
 
-  const isLoading = salaryGradesLoading || rolesLoading || settingsLoading || departmentsLoading || jobTitlesLoading || backupLogsLoading || payrollComponentsLoading;
+  const isLoading = isUserLoading || salaryGradesLoading || rolesLoading || settingsLoading || departmentsLoading || jobTitlesLoading || backupLogsLoading || payrollComponentsLoading;
 
   const generalSettingsForm = useForm<GeneralSettingsForm>({
     resolver: zodResolver(generalSettingsSchema),
@@ -358,7 +338,7 @@ export default function SettingsPage() {
             <Card>
               <CardHeader><CardTitle>{dict.settings.general.title}</CardTitle><CardDescription>{dict.settings.general.description}</CardDescription></CardHeader>
               <CardContent>
-                {settingsLoading ? <Skeleton className="h-48 w-full" /> : (
+                {isLoading ? <Skeleton className="h-48 w-full" /> : (
                   <Form {...generalSettingsForm}>
                     <form onSubmit={generalSettingsForm.handleSubmit(onSaveGeneralSettings)} className="space-y-6">
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -397,7 +377,7 @@ export default function SettingsPage() {
                 <CardHeader className="flex flex-row items-start justify-between"><div className="space-y-1.5"><CardTitle>{dict.settings.organization.departmentsTitle}</CardTitle><CardDescription>{dict.settings.organization.departmentsDescription}</CardDescription></div><Button size="sm" onClick={() => openDialog('addDept')}>{dict.common.add}</Button></CardHeader>
                 <CardContent>
                   <div className="space-y-2">
-                    {departmentsLoading ? [...Array(3)].map((_,i) => <Skeleton key={i} className="h-12 w-full" />) :
+                    {isLoading ? [...Array(3)].map((_,i) => <Skeleton key={i} className="h-12 w-full" />) :
                      departmentsData?.length ? departmentsData.map(dept => (
                         <div key={dept.id} className="flex items-center justify-between rounded-md border p-2">
                           <div><p className="font-medium">{dept.name}</p>{dept.description && <p className="text-sm text-muted-foreground">{dept.description}</p>}</div>
@@ -412,7 +392,7 @@ export default function SettingsPage() {
                  <CardHeader className="flex flex-row items-start justify-between"><div className="space-y-1.5"><CardTitle>{dict.settings.organization.jobTitlesTitle}</CardTitle><CardDescription>{dict.settings.organization.jobTitlesDescription}</CardDescription></div><Button size="sm" onClick={() => openDialog('addJobTitle')}>{dict.common.add}</Button></CardHeader>
                 <CardContent>
                    <div className="space-y-2">
-                    {jobTitlesLoading ? [...Array(3)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />) :
+                    {isLoading ? [...Array(3)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />) :
                      jobTitlesData?.length ? jobTitlesData.map(job => (
                         <div key={job.id} className="flex items-center justify-between rounded-md border p-2">
                            <div><p className="font-medium">{job.title}</p>{job.description && <p className="text-sm text-muted-foreground">{job.description}</p>}</div>
@@ -429,7 +409,7 @@ export default function SettingsPage() {
             <Card>
               <CardHeader className="flex flex-row items-start justify-between"><div className="space-y-1.5"><CardTitle>{dict.settings.salary.title}</CardTitle><CardDescription>{dict.settings.salary.description}</CardDescription></div><Button size="sm" onClick={() => openDialog('addSalaryGrade')}>{dict.settings.salary.addGradeStep}</Button></CardHeader>
               <CardContent>
-                {salaryGradesLoading ? <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div> :
+                {isLoading ? <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div> :
                   <Accordion type="single" collapsible className="w-full">{sortedGrades.map(({ grade, steps }) => (
                       <AccordionItem value={`item-grade-${grade}`} key={grade}><AccordionTrigger>{dict.settings.salary.grade} {grade}</AccordionTrigger><AccordionContent>{steps.map(stepInfo => (
                             <div key={stepInfo.id} className="flex items-center justify-between py-1 pl-4 pr-2 hover:bg-muted/50 rounded-md">
@@ -452,7 +432,7 @@ export default function SettingsPage() {
                  <Table>
                     <TableHeader><TableRow><TableHead>{dict.settings.components.name}</TableHead><TableHead>{dict.settings.components.type}</TableHead><TableHead>{dict.settings.components.calculation}</TableHead><TableHead>{dict.settings.components.value}</TableHead><TableHead>{dict.settings.components.appliesTo}</TableHead><TableHead><span className="sr-only">{dict.common.actions}</span></TableHead></TableRow></TableHeader>
                     <TableBody>
-                      {payrollComponentsLoading ? [...Array(3)].map((_,i) => <TableRow key={i}><TableCell><Skeleton className="h-4 w-24" /></TableCell><TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell><TableCell><Skeleton className="h-4 w-32" /></TableCell><TableCell><Skeleton className="h-4 w-20" /></TableCell><TableCell><Skeleton className="h-4 w-24" /></TableCell><TableCell><Skeleton className="h-8 w-8" /></TableCell></TableRow>) :
+                      {isLoading ? [...Array(3)].map((_,i) => <TableRow key={i}><TableCell><Skeleton className="h-4 w-24" /></TableCell><TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell><TableCell><Skeleton className="h-4 w-32" /></TableCell><TableCell><Skeleton className="h-4 w-20" /></TableCell><TableCell><Skeleton className="h-4 w-24" /></TableCell><TableCell><Skeleton className="h-8 w-8" /></TableCell></TableRow>) :
                        payrollComponentsData?.length ? payrollComponentsData.map(item => {
                         const department = departmentsData?.find(d => d.id === item.departmentId);
                         const jobTitle = jobTitlesData?.find(j => j.id === item.jobTitleId);
@@ -480,7 +460,7 @@ export default function SettingsPage() {
             <Card>
               <CardHeader className="flex flex-row items-start justify-between"><div className="space-y-1.5"><CardTitle>{dict.settings.roles.title}</CardTitle><CardDescription>{dict.settings.roles.description}</CardDescription></div><Button size="sm" onClick={() => openDialog('addRole')}>{dict.settings.roles.addRole}</Button></CardHeader>
               <CardContent className="space-y-4">
-                {rolesLoading ? [...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />) :
+                {isLoading ? [...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />) :
                   rolesData?.map(role => (
                     <div key={role.id} className="rounded-lg border p-4">
                         <div className="flex items-start justify-between"><h3 className="font-semibold text-lg">{role.name}</h3><div className="flex items-center -mt-2 -mr-2"><Button variant="ghost" size="icon" onClick={() => handleEditRequest(role, 'role')}><FilePenLine className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => handleDeleteRequest(role.id, role.name, 'role')}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></div>
@@ -496,7 +476,7 @@ export default function SettingsPage() {
               <CardContent className="space-y-6">
                 <div><h3 className="font-medium">{dict.settings.backup.manualBackup}</h3><p className="text-sm text-muted-foreground">{dict.settings.backup.manualDescription}</p><Button className="mt-2" onClick={handleBackupNow}>{dict.settings.backup.backupNow}</Button></div>
                 <div><h3 className="font-medium">{dict.settings.backup.history}</h3><Card className="mt-2"><CardContent className="p-0"><Table><TableHeader><TableRow><TableHead>{dict.settings.backup.time}</TableHead><TableHead>{dict.settings.backup.status}</TableHead><TableHead>{dict.settings.backup.message}</TableHead></TableRow></TableHeader><TableBody>
-                  {backupLogsLoading ? [...Array(3)].map((_, i) => (<TableRow key={i}><TableCell><Skeleton className="h-4 w-40" /></TableCell><TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell><TableCell><Skeleton className="h-4 w-64" /></TableCell></TableRow>)) :
+                  {isLoading ? [...Array(3)].map((_, i) => (<TableRow key={i}><TableCell><Skeleton className="h-4 w-40" /></TableCell><TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell><TableCell><Skeleton className="h-4 w-64" /></TableCell></TableRow>)) :
                    backupLogsData && backupLogsData.length > 0 ? [...backupLogsData].sort((a, b) => (b.backupTime?.toDate()?.getTime() || 0) - (a.backupTime?.toDate()?.getTime() || 0)).map(log => (
                     <TableRow key={log.id}><TableCell>{log.backupTime?.toDate ? format(log.backupTime.toDate(), "yyyy-MM-dd 'at' hh:mm a") : 'Invalid Date'}</TableCell><TableCell><Badge variant={log.status === "Success" ? "secondary" : "destructive"}>{dict.common[log.status.toLowerCase() as keyof typeof dict.common]}</Badge></TableCell><TableCell>{log.message}</TableCell></TableRow>
                    )) : <TableRow><TableCell colSpan={3} className="text-center h-24">{dict.settings.backup.noLogs}</TableCell></TableRow>}
@@ -529,5 +509,3 @@ export default function SettingsPage() {
     </>
   );
 }
-
-    

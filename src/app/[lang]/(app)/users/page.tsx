@@ -28,7 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/page-header";
-import { useCollection, useFirestore, useMemoFirebase, deleteDocumentNonBlocking } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, deleteDocumentNonBlocking, useUser } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -69,14 +69,15 @@ export default function UsersPage() {
   const [searchTerm, setSearchTerm] = React.useState("");
   const firestore = useFirestore();
   const { toast } = useToast();
+  const { isUserLoading } = useUser();
 
-  const usersQuery = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
+  const usersQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'users'), [firestore, isUserLoading]);
   const { data: usersData, isLoading: usersLoading } = useCollection<any>(usersQuery);
 
-  const rolesQuery = useMemoFirebase(() => collection(firestore, 'roles'), [firestore]);
+  const rolesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'roles'), [firestore, isUserLoading]);
   const { data: rolesData, isLoading: rolesLoading } = useCollection<any>(rolesQuery);
 
-  const isLoading = usersLoading || rolesLoading;
+  const isLoading = isUserLoading || usersLoading || rolesLoading;
   
   const handleEdit = (user: any) => {
     setSelectedUser(user);

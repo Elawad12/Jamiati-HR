@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
-import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
@@ -31,6 +31,7 @@ export default function ReportsPage() {
     const lang = params.lang as Locale;
     const dict = useDictionary();
     const firestore = useFirestore();
+    const { isUserLoading } = useUser();
 
     // State for Certificate Generation
     const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<string | null>(null);
@@ -55,31 +56,31 @@ export default function ReportsPage() {
     const [specializationFilter, setSpecializationFilter] = React.useState('');
 
     // Firebase Data Hooks
-    const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+    const employeesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'employees'), [firestore, isUserLoading]);
     const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
 
-    const departmentsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+    const departmentsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'departments'), [firestore, isUserLoading]);
     const { data: departmentsData, isLoading: departmentsLoading } = useCollection<any>(departmentsQuery);
 
-    const jobTitlesQuery = useMemoFirebase(() => collection(firestore, 'job_titles'), [firestore]);
+    const jobTitlesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'job_titles'), [firestore, isUserLoading]);
     const { data: jobTitlesData, isLoading: jobTitlesLoading } = useCollection<any>(jobTitlesQuery);
 
-    const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
+    const salaryGradesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'salary_grades'), [firestore, isUserLoading]);
     const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
 
-    const attendancesQuery = useMemoFirebase(() => collection(firestore, 'attendances'), [firestore]);
+    const attendancesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'attendances'), [firestore, isUserLoading]);
     const { data: attendancesData, isLoading: attendancesLoading } = useCollection<any>(attendancesQuery);
     
-    const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
+    const settingsDocRef = useMemoFirebase(() => isUserLoading ? null : doc(firestore, 'settings', 'general'), [firestore, isUserLoading]);
     const { data: settingsData, isLoading: settingsLoading } = useDoc<any>(settingsDocRef);
     
-    const payrollRunsQuery = useMemoFirebase(() => collection(firestore, 'payroll_runs'), [firestore]);
+    const payrollRunsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'payroll_runs'), [firestore, isUserLoading]);
     const { data: payrollRunsData, isLoading: payrollRunsLoading } = useCollection<any>(payrollRunsQuery);
 
-    const allSlipsQuery = useMemoFirebase(() => collection(firestore, 'payroll_slips'), [firestore]);
+    const allSlipsQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'payroll_slips'), [firestore, isUserLoading]);
     const { data: allSlipsData, isLoading: slipsLoading } = useCollection<any>(allSlipsQuery);
     
-    const leavesQuery = useMemoFirebase(() => collection(firestore, 'leaves'), [firestore]);
+    const leavesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'leaves'), [firestore, isUserLoading]);
     const { data: leavesData, isLoading: leavesLoading } = useCollection<any>(leavesQuery);
 
     const payrollSlipsData = React.useMemo(() => {
@@ -87,7 +88,7 @@ export default function ReportsPage() {
         return allSlipsData.filter(slip => slip.payrollRunId === selectedRunId);
     }, [allSlipsData, selectedRunId]);
 
-    const isLoading = employeesLoading || departmentsLoading || salaryGradesLoading || jobTitlesLoading || attendancesLoading || settingsLoading || payrollRunsLoading || leavesLoading;
+    const isLoading = isUserLoading || employeesLoading || departmentsLoading || salaryGradesLoading || jobTitlesLoading || attendancesLoading || settingsLoading || payrollRunsLoading || leavesLoading;
 
     // Memoized Reports Data
     const salaryReport = React.useMemo(() => {
@@ -161,7 +162,7 @@ export default function ReportsPage() {
             const employee = employeesData.find(emp => emp.id === att.employeeId);
             return {
                 id: att.id,
-                employeeName: employee ? [employee.firstName, employee.middleName, employee.thirdName, employee.lastName].filter(Boolean).join(' ') : 'Unknown Employee',
+                employeeName: employee ? [employee.firstName, employee.middleName, employee.thirdName, emp.lastName].filter(Boolean).join(' ') : 'Unknown Employee',
                 date: att.date, // It's a string 'yyyy-MM-dd'
                 status: att.status,
             }

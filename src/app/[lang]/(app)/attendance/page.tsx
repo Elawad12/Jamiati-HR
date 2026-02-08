@@ -4,7 +4,7 @@ import React from "react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking, useUser } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -20,6 +20,7 @@ export default function AttendancePage() {
   const dict = useDictionary();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const { isUserLoading } = useUser();
 
   const today = new Date();
   const [day, setDay] = React.useState<string>(String(today.getDate()));
@@ -38,10 +39,10 @@ export default function AttendancePage() {
 
   const formattedDate = date ? format(date, "yyyy-MM-dd") : null;
 
-  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const employeesQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'employees'), [firestore, isUserLoading]);
   const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
 
-  const allAttendanceQuery = useMemoFirebase(() => collection(firestore, 'attendances'), [firestore]);
+  const allAttendanceQuery = useMemoFirebase(() => isUserLoading ? null : collection(firestore, 'attendances'), [firestore, isUserLoading]);
   const { data: allAttendanceData, isLoading: attendanceLoading } = useCollection<any>(allAttendanceQuery);
 
   const attendanceData = React.useMemo(() => {
@@ -50,7 +51,7 @@ export default function AttendancePage() {
   }, [allAttendanceData, formattedDate]);
 
 
-  const isLoading = employeesLoading || attendanceLoading;
+  const isLoading = isUserLoading || employeesLoading || attendanceLoading;
 
   const handleStatusChange = (employeeId: string, status: string) => {
     if (!date || !firestore || !formattedDate) return;

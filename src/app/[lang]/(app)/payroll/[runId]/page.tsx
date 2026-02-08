@@ -1,6 +1,6 @@
 "use client";
 
-import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { doc, collection, query, where } from "firebase/firestore";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -24,15 +24,16 @@ export default function PayrollRunDetailsPage() {
   const firestore = useFirestore();
   const [selectedSlip, setSelectedSlip] = React.useState<any | null>(null);
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
+  const { isUserLoading } = useUser();
 
 
-  const payrollRunDocRef = useMemoFirebase(() => doc(firestore, "payroll_runs", runId), [firestore, runId]);
+  const payrollRunDocRef = useMemoFirebase(() => isUserLoading ? null : doc(firestore, "payroll_runs", runId), [firestore, runId, isUserLoading]);
   const { data: payrollRunData, isLoading: runLoading } = useDoc<any>(payrollRunDocRef);
   
-  const payrollSlipsQuery = useMemoFirebase(() => query(collection(firestore, "payroll_slips"), where("payrollRunId", "==", runId)), [firestore, runId]);
+  const payrollSlipsQuery = useMemoFirebase(() => isUserLoading ? null : query(collection(firestore, "payroll_slips"), where("payrollRunId", "==", runId)), [firestore, runId, isUserLoading]);
   const { data: payrollSlipsData, isLoading: slipsLoading } = useCollection<any>(payrollSlipsQuery);
 
-  const isLoading = runLoading || slipsLoading;
+  const isLoading = isUserLoading || runLoading || slipsLoading;
   
   const handleViewSlip = (slip: any) => {
     setSelectedSlip(slip);
