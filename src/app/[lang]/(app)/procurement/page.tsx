@@ -2,12 +2,103 @@
 
 import { useDictionary } from "@/components/dictionary-provider";
 import React from "react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Textarea } from "@/components/ui/textarea";
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { FilePlus } from "lucide-react";
+
+const procurementFormSchema = z.object({
+  itemName: z.string().min(1, { message: 'Item name is required.' }),
+  quantity: z.coerce.number().positive({ message: 'Quantity must be a positive number.' }),
+  department: z.string().min(1, { message: 'Department is required.' }),
+  notes: z.string().optional(),
+});
+
+const ProcurementForm = () => {
+    const dict = useDictionary();
+    const form = useForm<z.infer<typeof procurementFormSchema>>({
+        resolver: zodResolver(procurementFormSchema),
+        defaultValues: {
+            itemName: "",
+            quantity: 1,
+            department: "",
+            notes: "",
+        },
+    });
+
+    function onSubmit(values: z.infer<typeof procurementFormSchema>) {
+        // This is a placeholder. In a real app, you'd save this to Firestore.
+        console.log(values);
+        alert(dict.procurement.form.submitSuccess);
+    }
+
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+                <FormField control={form.control} name="itemName" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>{dict.procurement.form.itemName}</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}/>
+                <div className="grid grid-cols-2 gap-4">
+                    <FormField control={form.control} name="quantity" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>{dict.procurement.form.quantity}</FormLabel>
+                            <FormControl><Input type="number" {...field} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}/>
+                     <FormField control={form.control} name="department" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>{dict.procurement.form.department}</FormLabel>
+                            <FormControl><Input {...field} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}/>
+                </div>
+                 <FormField control={form.control} name="notes" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>{dict.procurement.form.notes}</FormLabel>
+                        <FormControl><Textarea {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}/>
+                <Button type="submit" className="w-full">{dict.procurement.form.save}</Button>
+            </form>
+        </Form>
+    );
+}
+
 
 const ProcurementModule = () => {
     const dict = useDictionary();
     return (
         <div className="animate-in slide-in-from-bottom-12 duration-500">
-            <h2 className="text-3xl font-black text-slate-900 mb-10">{dict.nav.procurement}</h2>
+            <div className="flex justify-between items-center mb-10">
+                <h2 className="text-3xl font-black text-slate-900">{dict.nav.procurement}</h2>
+                 <Dialog>
+                    <DialogTrigger asChild>
+                        <Button size="lg" className="rounded-2xl font-bold shadow-lg shadow-primary/30">
+                          <FilePlus size={20} />
+                          <span>{dict.procurement.addRequest}</span>
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-lg">
+                        <DialogHeader>
+                            <DialogTitle>{dict.procurement.addTitle}</DialogTitle>
+                            <DialogDescription>{dict.procurement.addDescription}</DialogDescription>
+                        </DialogHeader>
+                        <ProcurementForm />
+                    </DialogContent>
+                </Dialog>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="bg-emerald-50 p-8 rounded-3xl border border-emerald-100">
                 <p className="text-emerald-700 font-bold">{dict.procurement?.pendingRequests || 'Pending Requests'}</p>

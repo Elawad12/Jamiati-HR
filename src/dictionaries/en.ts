@@ -65,6 +65,22 @@ const dictionary = {
             "submitSuccess": "Correspondence added successfully (Placeholder)."
         }
     },
+    "procurement": {
+        "pendingRequests": "Pending Requests",
+        "activeVendors": "Active Vendors",
+        "totalInventoryValue": "Total Inventory Value",
+        "addRequest": "Add Request",
+        "addTitle": "New Procurement Request",
+        "addDescription": "Fill in the details for the new request.",
+        "form": {
+            "itemName": "Item Name",
+            "quantity": "Quantity",
+            "department": "Requesting Department",
+            "notes": "Notes (Optional)",
+            "save": "Submit Request",
+            "submitSuccess": "Request submitted successfully (Placeholder)."
+        }
+    },
     "login": {
         "title": "Jamiati",
         "description": "Enter your email below to login to your account",

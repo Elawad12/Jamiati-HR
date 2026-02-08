@@ -65,6 +65,22 @@ const dictionary = {
             "submitSuccess": "تمت إضافة المكاتبة بنجاح (مؤقت)."
         }
     },
+    "procurement": {
+        "pendingRequests": "طلبات معلقة",
+        "activeVendors": "الموردين المعتمدين",
+        "totalInventoryValue": "قيمة المخزون الكلية",
+        "addRequest": "إضافة طلب",
+        "addTitle": "طلب شراء جديد",
+        "addDescription": "املأ تفاصيل الطلب الجديد.",
+        "form": {
+            "itemName": "اسم الصنف",
+            "quantity": "الكمية",
+            "department": "القسم الطالب",
+            "notes": "ملاحظات (اختياري)",
+            "save": "إرسال الطلب",
+            "submitSuccess": "تم إرسال الطلب بنجاح (مؤقت)."
+        }
+    },
     "login": {
         "title": "جامعتي",
         "description": "أدخل بريدك الإلكتروني أدناه لتسجيل الدخول إلى حسابك",
@@ -161,7 +177,7 @@ const dictionary = {
             "qualification": "المؤهل العلمي",
             "hireDate": "تاريخ التعيين",
             "salary": "الراتب",
-            "customSalary": "(مخصص)",
+            "customSalary": "(راتب مخصص)",
             "gradeStep": "الدرجة {grade}، العلاوة {step}"
         },
         "advances": {
@@ -176,17 +192,17 @@ const dictionary = {
             "status": "الحالة",
             "noRecords": "لا توجد سجلات حضور."
         },
-        "notFound": "لم يتم العثور على الموظف."
+        "notFound": "الموظف غير موجود."
     },
     "employeeForm": {
         "personalInfo": "المعلومات الشخصية",
         "firstName": "الاسم الأول",
-        "lastName": "الاسم الأخير",
+        "lastName": "اسم العائلة",
         "middleName": "الاسم الأوسط (اختياري)",
         "thirdName": "الاسم الثالث (اختياري)",
         "nationalId": "الرقم الوطني",
         "dateOfBirth": "تاريخ الميلاد",
-        "pickDate": "اختر تاريخ",
+        "pickDate": "اختر تاريخًا",
         "gender": "الجنس",
         "selectGender": "اختر الجنس",
         "genders": {
@@ -196,9 +212,9 @@ const dictionary = {
         "nationality": "الجنسية",
         "specialization": "التخصص (للأكاديميين)",
         "qualification": "المؤهل العلمي",
-        "selectQualification": "اختر مؤهلاً علمياً",
+        "selectQualification": "اختر المؤهل",
         "qualifications": {
-            "HighSchool": "الشهادة الثانوية",
+            "HighSchool": "شهادة الثانوية العامة",
             "Diploma": "دبلوم",
             "Bachelor": "بكالوريوس",
             "HigherDiploma": "دبلوم عالي",
@@ -217,22 +233,22 @@ const dictionary = {
         "jobType": "نوع الوظيفة",
         "selectJobType": "اختر نوع الوظيفة",
         "department": "القسم",
-        "selectDepartment": "اختر قسم",
+        "selectDepartment": "اختر القسم",
         "jobTitle": "المسمى الوظيفي",
-        "selectJobTitle": "اختر مسمى وظيفي",
+        "selectJobTitle": "اختر المسمى الوظيفي",
         "hireDate": "تاريخ التعيين",
-        "salaryMethod": "طريقة تحديد الراتب",
-        "standardGrade": "درجة قياسية",
+        "salaryMethod": "طريقة الراتب",
+        "standardGrade": "الدرجة القياسية",
         "customAmount": "مبلغ مخصص",
         "salaryGrade": "الدرجة والعلاوة",
-        "selectSalaryGrade": "اختر درجة وعلاوة",
+        "selectSalaryGrade": "اختر درجة ورتبة الراتب",
         "customBasicSalary": "الراتب الأساسي المخصص (جنيه)",
         "addEmployee": "إضافة موظف",
         "saveChanges": "حفظ التغييرات",
         "jobTypes": {
             "Academic": "أكاديمي",
             "Administrative": "إداري",
-            "Technical": "تقني",
+            "Technical": "فني",
             "Laborer": "عامل",
             "Guard": "حارس",
             "Skilled Laborer": "عامل ماهر",
@@ -248,15 +264,15 @@ const dictionary = {
     "attendance": {
         "title": "إدارة الحضور",
         "sheetTitle": "ورقة الحضور اليومية",
-        "sheetDescription": "سجل حالات الغياب أو الإجازات للتاريخ المحدد. يُعتبر الموظفون \"حاضرون\" بشكل افتراضي إذا لم يتم تحديد حالة لهم.",
+        "sheetDescription": "سجل الغياب أو الإجازات للتاريخ المحدد. يعتبر الموظفون \"حاضرين\" بشكل افتراضي إذا لم يتم تحديد أي حالة.",
         "employee": "الموظف",
         "status": "الحالة",
         "markStatus": "تحديد الحالة",
         "present": "حاضر",
         "absent": "غائب",
-        "onLeave": "إجازة",
+        "onLeave": "في إجازة",
         "clearStatus": "مسح الحالة",
-        "noEmployees": "لا يوجد موظفين.",
+        "noEmployees": "لم يتم العثور على موظفين.",
         "toasts": {
             "statusCleared": "تم مسح الحالة",
             "statusClearedDescription": "تم مسح حالة الحضور.",
@@ -267,7 +283,7 @@ const dictionary = {
     },
     "advances": {
         "title": "السلفيات",
-        "addAdvance": "إضافة سلفية",
+        "addAdvance": "إضافة سلفة",
         "manageTitle": "إدارة السلفيات",
         "manageDescription": "تتبع وإدارة جميع سلفيات الموظفين.",
         "searchPlaceholder": "ابحث باسم الموظف...",
@@ -279,24 +295,24 @@ const dictionary = {
         },
         "noAdvances": "لا توجد سلفيات.",
         "dialogs": {
-            "addTitle": "إضافة سلفية جديدة",
-            "addDescription": "املأ التفاصيل لتسجيل سلفية جديدة.",
-            "deleteTitle": "هل أنت متأكد من حذف هذه السلفية؟",
-            "deleteDescription": "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف سجل السلفية لـ {employeeName} بشكل دائم."
+            "addTitle": "إضافة سلفة جديدة",
+            "addDescription": "املأ التفاصيل لتسجيل سلفة جديدة.",
+            "deleteTitle": "هل أنت متأكد من حذف هذه السلفة؟",
+            "deleteDescription": "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف سجل السلفة لـ {employeeName} بشكل دائم."
         },
         "form": {
             "employee": "الموظف",
-            "selectEmployee": "اختر موظف",
+            "selectEmployee": "اختر موظفًا",
             "amount": "المبلغ (جنيه)",
             "date": "التاريخ",
             "reason": "السبب (اختياري)",
-            "addAdvance": "إضافة سلفية"
+            "addAdvance": "إضافة سلفة"
         },
         "toasts": {
-            "deleted": "تم حذف السلفية",
-            "deletedDescription": "تم حذف السلفية لـ {employeeName}.",
-            "added": "تمت إضافة السلفية",
-            "addedDescription": "تم تسجيل السلفية لـ {employeeName}."
+            "deleted": "تم حذف السلفة",
+            "deletedDescription": "تم حذف سلفة {employeeName}.",
+            "added": "تمت إضافة السلفة",
+            "addedDescription": "تم تسجيل سلفة لـ {employeeName}."
         },
         "statuses": {
             "Pending": "معلقة",
@@ -304,21 +320,21 @@ const dictionary = {
         }
     },
     "payroll": {
-        "title": "الرواتب",
-        "nextRun": "التشغيل التالي",
+        "title": "المرتبات",
+        "nextRun": "الكشف القادم",
         "runNewPayroll": "تشغيل كشف رواتب جديد",
         "running": "جاري التشغيل...",
-        "runDialogTitle": "هل أنت متأكد من تشغيل الرواتب؟",
-        "runDialogDescription": "سيقوم هذا الإجراء بحساب وإنهاء كشف الرواتب لجميع الموظفين النشطين للفترة الحالية، مع الأخذ في الاعتبار العلاوات والخصومات والغيابات والسلفيات. لا يمكن التراجع عن هذا الإجراء.",
+        "runDialogTitle": "هل أنت متأكد من تشغيل كشف الرواتب؟",
+        "runDialogDescription": "سيؤدي هذا إلى حساب وإنهاء كشف الرواتب لجميع الموظفين النشطين للفترة الحالية، مع الأخذ في الاعتبار البدلات والخصومات والغياب والسلفيات تلقائيًا. لا يمكن التراجع عن هذا الإجراء.",
         "summaryTitle": "ملخص لـ {period}",
         "summaryDescription": "تفصيل لآخر كشف رواتب مكتمل لـ {employeeCount} موظف.",
         "earnings": "الاستحقاقات",
         "basicSalary": "الراتب الأساسي",
-        "totalGrossSalary": "إجمالي الراتب المستحق",
+        "totalGrossSalary": "إجمالي الراتب الإجمالي",
         "deductions": "الاستقطاعات",
         "totalDeductions": "إجمالي الاستقطاعات",
         "finalSummary": "الملخص النهائي",
-        "totalNetSalary": "صافي الراتب",
+        "totalNetSalary": "إجمالي صافي الراتب",
         "noPayrollRun": "لم يتم تشغيل أي كشف رواتب بعد.",
         "noPayrollRunDescription": "انقر على \"تشغيل كشف رواتب جديد\" للبدء.",
         "historyTitle": "سجل الرواتب",
@@ -326,19 +342,19 @@ const dictionary = {
         "historyTable": {
             "period": "الفترة",
             "runDate": "تاريخ التشغيل",
-            "grossSalary": "إجمالي الراتب (جنيه)",
+            "grossSalary": "الراتب الإجمالي (جنيه)",
             "deductions": "الاستقطاعات (جنيه)",
             "netSalary": "صافي الراتب (جنيه)",
             "status": "الحالة",
             "paid": "مدفوع"
         },
-        "noHistory": "لا يوجد سجل للرواتب.",
+        "noHistory": "لا يوجد سجل رواتب.",
         "toasts": {
-            "runError": "خطأ في تشغيل الرواتب",
-            "runErrorDescription": "لم يمكن تحميل البيانات المطلوبة.",
-            "runSuccess": "تم تشغيل الرواتب بنجاح",
+            "runError": "خطأ في تشغيل كشف الرواتب",
+            "runErrorDescription": "لا يمكن تحميل بيانات التطبيق المطلوبة.",
+            "runSuccess": "تم تشغيل كشف الرواتب بنجاح",
             "runSuccessDescription": "تمت معالجة الرواتب لـ {count} موظف.",
-            "runFailed": "فشل تشغيل الرواتب",
+            "runFailed": "فشل تشغيل كشف الرواتب",
             "runFailedDescription": "حدث خطأ غير متوقع."
         }
     },
@@ -346,21 +362,21 @@ const dictionary = {
         "title": "تفاصيل الرواتب لـ {period}",
         "backToPayroll": "العودة إلى الرواتب",
         "slipsTitle": "قسائم الرواتب",
-        "slipsDescription": "عرض جميع قسائم رواتب الموظفين لهذا التشغيل.",
+        "slipsDescription": "عرض جميع قسائم رواتب الموظفين لهذا الكشف.",
         "table": {
             "employee": "الموظف",
-            "grossSalary": "إجمالي الراتب (جنيه)",
+            "grossSalary": "الراتب الإجمالي (جنيه)",
             "totalDeductions": "إجمالي الاستقطاعات (جنيه)",
             "netSalary": "صافي الراتب (جنيه)"
         },
-        "noSlips": "لا توجد قسائم رواتب لهذا التشغيل.",
+        "noSlips": "لا توجد قسائم رواتب لهذا الكشف.",
         "slipDetailsTitle": "تفاصيل قسيمة الراتب",
         "slipDetailsDescription": "تفصيل لـ {employeeName} عن {period}."
     },
     "slipDetails": {
         "earnings": "الاستحقاقات",
         "basicSalary": "الراتب الأساسي",
-        "grossSalary": "إجمالي الراتب",
+        "grossSalary": "الراتب الإجمالي",
         "deductions": "الاستقطاعات",
         "totalDeductions": "إجمالي الاستقطاعات",
         "netSalary": "صافي الراتب"
@@ -372,7 +388,7 @@ const dictionary = {
             "employee": "بيانات الموظفين",
             "attendance": "الحضور",
             "certificates": "الشهادات",
-            "official": "التقارير الرسمية"
+            "official": "تقارير رسمية"
         },
         "selectPayrollRun": "اختر فترة الرواتب...",
         "salaryReport": {
@@ -385,7 +401,7 @@ const dictionary = {
             "jobType": "نوع الوظيفة",
             "totalSalary": "إجمالي الراتب (جنيه)",
             "numEmployees": "عدد الموظفين",
-            "noData": "لا توجد بيانات رواتب لعرضها."
+            "noData": "لا توجد بيانات رواتب للتقرير."
         },
         "employeeReport": {
             "title": "تقرير بيانات الموظفين",
@@ -398,7 +414,7 @@ const dictionary = {
             "gender": "الجنس",
             "nationality": "الجنسية",
             "specialization": "التخصص",
-            "noEmployees": "لا يوجد موظفين يطابقون معايير التصفية."
+            "noEmployees": "لا يوجد موظفون يطابقون معايير التصفية."
         },
         "filters": {
             "title": "خيارات التصفية",
@@ -407,9 +423,9 @@ const dictionary = {
             "gender": "تصفية حسب الجنس",
             "nationality": "تصفية حسب الجنسية",
             "specialization": "تصفية حسب التخصص",
-            "allDepartments": "كل الأقسام",
-            "allJobTypes": "كل أنواع الوظائف",
-            "allGenders": "كلا الجنسين"
+            "allDepartments": "جميع الأقسام",
+            "allJobTypes": "جميع أنواع الوظائف",
+            "allGenders": "جميع الأجناس"
         },
         "attendanceReport": {
             "title": "تقرير الحضور",
@@ -420,9 +436,9 @@ const dictionary = {
             "noRecords": "لا توجد سجلات حضور."
         },
         "certificates": {
-            "title": "إصدار الشهادات",
-            "description": "اختر موظفًا ونوع شهادة لإصدار مستند قابل للطباعة.",
-            "selectEmployee": "اختر موظف...",
+            "title": "إصدار شهادات",
+            "description": "اختر موظفًا ونوع شهادة لإنشاء مستند قابل للطباعة.",
+            "selectEmployee": "اختر الموظف...",
             "selectCertificate": "اختر نوع الشهادة...",
             "preview": "معاينة الشهادة",
             "previewTitle": "معاينة الشهادة",
@@ -430,20 +446,20 @@ const dictionary = {
                 "salary": "شهادة راتب",
                 "experience": "شهادة خبرة",
                 "toWhom": "شهادة لمن يهمه الأمر",
-                "endOfService": "شهادة إخلاء طرف"
+                "endOfService": "شهادة إنهاء خدمة"
             }
         },
         "taxReport": {
             "title": "تقرير الضرائب",
-            "description": "تصدير تقرير خصم الضرائب لفترة رواتب محددة.",
+            "description": "تصدير تقرير بخصومات الضرائب لفترة رواتب محددة.",
             "grossSalary": "الراتب الإجمالي",
             "taxDeducted": "الضريبة المخصومة"
         },
         "socialSecurityReport": {
             "title": "تقرير التأمينات الاجتماعية",
-            "description": "تصدير تقرير اشتراكات التأمينات الاجتماعية لفترة رواتب محددة.",
+            "description": "تصدير تقرير بمساهمات التأمينات الاجتماعية لفترة رواتب محددة.",
             "grossSalary": "الراتب الإجمالي",
-            "ssDeducted": "اشتراك التأمينات"
+            "ssDeducted": "مساهمة التأمينات"
         }
     },
     "certificates": {
@@ -451,33 +467,33 @@ const dictionary = {
         "date": "التاريخ: {date}",
         "signature": "مدير الموارد البشرية",
         "signatureStamp": "التوقيع والختم",
-        "basedOnRequest": "وقد أعطيت له/لها هذه الشهادة بناءً على طلبه/ها دون أدنى مسؤولية على الجامعة.",
+        "basedOnRequest": "صدرت هذه الشهادة بناءً على طلبه دون أي مسؤولية على الجامعة.",
         "experience": {
             "title": "شهادة خبرة",
-            "body1": "تشهد إدارة الموارد البشرية بـ {universityName} بأن السيد/ة: {employeeName}",
-            "body2": "قد عمل لدينا بوظيفة {jobTitle} اعتباراً من تاريخ {hireDate}{terminationDateText}.",
-            "body3": "وخلال فترة عمله/ها معنا، أظهر/ت تفانياً وإخلاصاً في العمل وكان/ت مثالاً للموظف المجتهد."
+            "body1": "تشهد إدارة الموارد البشرية في {universityName} بأن السيد/ة: {employeeName}",
+            "body2": "قد عمل/ت لدينا بوظيفة {jobTitle} اعتبارًا من {hireDate}{terminationDateText}.",
+            "body3": "خلال فترة عمله/ها، أظهر/ت تفانيًا واجتهادًا وكان/ت موظفًا/ة مثاليًا/ة."
         },
         "salary": {
             "title": "شهادة راتب",
-            "body1": "تشهد إدارة الموارد البشرية بـ {universityName} بأن السيد/ة: {employeeName}",
-            "body2": "يعمل لدينا بوظيفة {jobTitle} بقسم {department}.",
-            "body3": "وأن راتبه الأساسي هو {amount} جنيه سوداني."
+            "body1": "تشهد إدارة الموارد البشرية في {universityName} بأن السيد/ة: {employeeName}",
+            "body2": "يعمل/تعمل لدينا في وظيفة {jobTitle} في قسم {department}.",
+            "body3": "راتبه/ها الأساسي هو {amount} جنيه سوداني."
         },
         "toWhom": {
             "title": "لمن يهمه الأمر",
-            "body1": "إلى من يهمه الأمر،",
-            "body2": "تشهد إدارة الموارد البشرية بـ {universityName} بأن السيد/ة: {employeeName}، هو/هي أحد موظفينا ويعمل بوظيفة {jobTitle} في قسم {department}.",
-            "body3": "وقد أعطيت له/لها هذه الشهادة بناءً على طلبه/ها لتقديمها إلى من يهمه الأمر، دون أي مسؤولية على الجامعة."
+            "body1": "لمن يهمه الأمر،",
+            "body2": "تشهد إدارة الموارد البشرية في {universityName} بأن السيد/ة: {employeeName}، هو/هي أحد موظفينا، ويعمل/تعمل بوظيفة {jobTitle} في قسم {department}.",
+            "body3": "صدرت هذه الشهادة بناءً على طلبه/ها لتقديمها لمن يهمه الأمر، دون أي مسؤولية على الجامعة."
         },
         "endOfService": {
-            "title": "إخلاء طرف",
-            "subject": "الموضوع: إخلاء طرف",
-            "recipient": "السيد/ مدير الصندوق القومي للتأمينات الاجتماعية،،،",
-            "respected": "المحترم،",
-            "body1": "بالإشارة إلى الموضوع أعلاه، نفيدكم بأن المذكور أدناه:",
-            "body2": "قد انتهت خدمته بـ {universityName} اعتباراً من تاريخ {terminationDate}. وكان قد التحق بالعمل لدينا بتاريخ {hireDate}.",
-            "body3": "نرجو التكرم بعمل اللازم من طرفكم لإكمال إجراءات تصفية مستحقاته التأمينية.",
+            "title": "إخلاء طرف نهاية الخدمة",
+            "subject": "الموضوع: إخلاء طرف نهاية الخدمة",
+            "recipient": "إلى: مدير الصندوق القومي للتأمينات الاجتماعية",
+            "respected": "السيد المحترم،",
+            "body1": "بالإشارة إلى الموضوع أعلاه، نود إبلاغكم بأن المذكور أدناه:",
+            "body2": "قد أنهى خدمته لدى {universityName} اعتبارًا من {terminationDate}. وكان قد التحق بنا في {hireDate}.",
+            "body3": "نرجو منكم اتخاذ الإجراءات اللازمة من طرفكم لإكمال إجراءات تسوية مستحقاته التأمينية.",
             "employeeName": "الاسم: {name}",
             "employeeJob": "الوظيفة: {job}"
         }
@@ -494,7 +510,7 @@ const dictionary = {
         },
         "general": {
             "title": "الإعدادات العامة",
-            "description": "إدارة الإعدادات العامة للتطبيق للرواتب والعلامة التجارية.",
+            "description": "إدارة إعدادات التطبيق العامة للرواتب والعلامة التجارية.",
             "universityName": "اسم الجامعة",
             "universityLogo": "رابط شعار الجامعة",
             "logoDescription": "أدخل الرابط الكامل لصورة شعار الجامعة.",
@@ -502,39 +518,39 @@ const dictionary = {
             "costOfLivingRate": "نسبة غلاء المعيشة (%)",
             "transportationAllowance": "بدل النقل (جنيه)",
             "housingAllowance": "بدل السكن (جنيه)",
-            "socialSecurityRate": "نسبة الضمان الاجتماعي (%)",
-            "taxRate": "نسبة الضريبة (%)",
+            "socialSecurityRate": "نسبة التأمينات الاجتماعية (%)",
+            "taxRate": "نسبة الضرائب (%)",
             "save": "حفظ التغييرات",
             "toastSaved": "تم حفظ الإعدادات",
             "toastDescription": "تم تحديث الإعدادات العامة."
         },
         "organization": {
             "departmentsTitle": "إدارة الأقسام",
-            "departmentsDescription": "إضافة، تعديل، أو حذف الأقسام.",
+            "departmentsDescription": "إضافة أو تعديل أو حذف الأقسام.",
             "addDepartment": "إضافة قسم",
             "noDepartments": "لا توجد أقسام.",
             "jobTitlesTitle": "إدارة المسميات الوظيفية",
-            "jobTitlesDescription": "إضافة، تعديل، أو حذف المسميات الوظيفية.",
-            "addJobTitle": "إضافة مسمى",
+            "jobTitlesDescription": "إضافة أو تعديل أو حذف المسميات الوظيفية.",
+            "addJobTitle": "إضافة مسمى وظيفي",
             "noJobTitles": "لا توجد مسميات وظيفية."
         },
         "salary": {
             "title": "هيكل الرواتب",
-            "description": "تحديد وإدارة درجات وعلاوات الرواتب.",
+            "description": "تحديد وإدارة درجات ورواتب الموظفين.",
             "addGradeStep": "إضافة درجة/علاوة",
             "grade": "الدرجة",
             "step": "العلاوة"
         },
         "components": {
             "title": "إدارة بنود الرواتب",
-            "description": "إضافة، تعديل، أو حذف الاستحقاقات والاستقطاعات الديناميكية.",
+            "description": "إضافة أو تعديل أو حذف الاستحقاقات والخصومات الديناميكية.",
             "addItem": "إضافة بند",
             "name": "الاسم",
             "type": "النوع",
             "calculation": "طريقة الحساب",
             "value": "القيمة",
             "appliesTo": "ينطبق على",
-            "allEmployees": "جميع الموظفين",
+            "allEmployees": "كل الموظفين",
             "noItems": "لا توجد بنود رواتب."
         },
         "roles": {
@@ -550,11 +566,11 @@ const dictionary = {
             "manualDescription": "إنشاء نسخة احتياطية من قاعدة البيانات على الفور.",
             "backupNow": "نسخ احتياطي الآن",
             "history": "سجل النسخ الاحتياطي",
-            "time": "وقت النسخ",
+            "time": "وقت النسخ الاحتياطي",
             "status": "الحالة",
             "message": "الرسالة",
             "noLogs": "لا توجد سجلات نسخ احتياطي.",
-            "toastInitiated": "تم بدء النسخ الاحتياطي",
+            "toastInitiated": "بدء النسخ الاحتياطي",
             "toastDescription": "تم إنشاء نسخة احتياطية يدوية بنجاح."
         },
         "dialogs": {
@@ -574,28 +590,28 @@ const dictionary = {
             "editRoleTitle": "تعديل دور",
             "roleName": "اسم الدور",
             "permissions": "الصلاحيات",
-            "selectPermissions": "اختر الصلاحيات لهذا الدور.",
+            "selectPermissions": "اختر صلاحيات هذا الدور.",
             "addPayrollItemTitle": "إضافة بند راتب",
             "editPayrollItemTitle": "تعديل بند راتب",
             "componentName": "اسم البند",
             "componentType": "النوع",
-            "selectType": "اختر نوع",
+            "selectType": "اختر النوع",
             "earning": "استحقاق",
             "deduction": "استقطاع",
             "calculationType": "طريقة الحساب",
-            "selectCalcType": "اختر طريقة حساب",
+            "selectCalcType": "اختر طريقة الحساب",
             "fixedAmount": "مبلغ ثابت",
             "percentageOfBasic": "نسبة من الأساسي",
             "value": "القيمة",
             "valueDescription": "أدخل مبلغًا ثابتًا أو نسبة مئوية.",
-            "optionalTargeting": "اختياري: طبق هذا البند على مجموعة محددة فقط. اتركه فارغًا ليطبق على جميع الموظفين.",
+            "optionalTargeting": "اختياري: طبق هذا البند على مجموعة معينة فقط. اتركه فارغًا لتطبيقه على جميع الموظفين.",
             "department": "القسم",
-            "selectDepartment": "اختر قسم (اختياري)",
+            "selectDepartment": "اختر قسمًا (اختياري)",
             "allDepartments": "جميع الأقسام",
-            "selectJobTitle": "اختر مسمى وظيفي (اختياري)",
+            "selectJobTitle": "اختر مسمى وظيفيًا (اختياري)",
             "allJobTitles": "جميع المسميات الوظيفية",
             "deleteTitle": "هل أنت متأكد تمامًا؟",
-            "deleteDescription": "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف السجل لـ {name} بشكل دائم."
+            "deleteDescription": "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف سجل {name} بشكل دائم."
         },
         "permissions": {
             "manage_employees": "إدارة الموظفين (إضافة، تعديل، حذف)",
@@ -636,7 +652,7 @@ const dictionary = {
             "email": "البريد الإلكتروني",
             "role": "الدور"
         },
-        "noUsers": "لا يوجد مستخدمين.",
+        "noUsers": "لا يوجد مستخدمون.",
         "noRole": "لم يتم تعيين دور",
         "actions": {
             "label": "الإجراءات",
@@ -682,29 +698,29 @@ const dictionary = {
     },
     "passwordReset": {
         "emailSent": "تم إرسال بريد إعادة تعيين كلمة المرور",
-        "emailSentDescription": "يرجى التحقق من بريدك الوارد للحصول على إرشادات لإعادة تعيين كلمة المرور الخاصة بك.",
-        "failed": "فشلت إعادة تعيين كلمة المرور"
+        "emailSentDescription": "يرجى التحقق من بريدك الوارد للحصول على إرشادات لإعادة تعيين كلمة المرور.",
+        "failed": "فشل إعادة تعيين كلمة المرور"
     },
     "signIn": {
         "failed": "فشل تسجيل الدخول"
     },
     "sidebar": {
-        "administrator": "مدير",
+        "administrator": "مسؤول",
         "changeLanguage": "تغيير اللغة",
         "changePassword": "تغيير كلمة المرور"
     },
     "changePassword": {
         "title": "تغيير كلمة المرور",
-        "description": "لأسباب أمنية، يجب عليك تغيير كلمة المرور الخاصة بك.",
+        "description": "لأسباب أمنية، تحتاج إلى تغيير كلمة المرور الخاصة بك.",
         "currentPassword": "كلمة المرور الحالية",
         "newPassword": "كلمة المرور الجديدة",
         "confirmNewPassword": "تأكيد كلمة المرور الجديدة",
         "passwordChangedSuccess": "تم تغيير كلمة المرور بنجاح",
-        "passwordChangedDescription": "تم تحديث كلمة مرورك. يتم الآن إعادة توجيهك.",
+        "passwordChangedDescription": "تم تحديث كلمة المرور الخاصة بك. يتم الآن إعادة توجيهك.",
         "reauthFailed": "فشل إعادة المصادقة",
         "reauthFailedDescription": "كلمة المرور الحالية التي أدخلتها غير صحيحة. الرجاء المحاولة مرة أخرى.",
         "updateFailed": "فشل التحديث",
-        "updateFailedDescription": "حدث خطأ أثناء تحديث كلمة المرور الخاصة بك. الرجاء المحاولة مرة أخرى."
+        "updateFailedDescription": "حدث خطأ أثناء تحديث كلمة المرور. الرجاء المحاولة مرة أخرى."
     },
     "idCard": {
         "title": "بطاقة تعريف الموظف",
@@ -712,8 +728,10 @@ const dictionary = {
         "validThru": "صالحة حتى",
         "phone": "الهاتف",
         "address": "العنوان",
-        "authorization": "تخول هذه البطاقة حاملها الدخول إلى كافة مرافق الجامعة العامة والخاصة وفقاً للوائح المؤسسة."
+        "authorization": "تخول هذه البطاقة حاملها الوصول إلى جميع مرافق الجامعة العامة والخاصة وفقًا للوائح المؤسسية."
     }
 };
 
 export default dictionary;
+
+    
