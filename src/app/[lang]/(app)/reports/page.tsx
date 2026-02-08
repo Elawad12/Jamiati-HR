@@ -23,6 +23,7 @@ import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
 import { useParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
+import { LeaveCertificate } from "@/components/certificates/LeaveCertificate";
 
 export default function ReportsPage() {
     const params = useParams();
@@ -33,6 +34,7 @@ export default function ReportsPage() {
     // State for Certificate Generation
     const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<string | null>(null);
     const [selectedCertificate, setSelectedCertificate] = React.useState<string | null>(null);
+    const [selectedLeaveId, setSelectedLeaveId] = React.useState<string | null>(null);
     const [isPreviewOpen, setIsPreviewOpen] = React.useState(false);
 
     // State for Salary Report
@@ -74,13 +76,16 @@ export default function ReportsPage() {
 
     const allSlipsQuery = useMemoFirebase(() => collection(firestore, 'payroll_slips'), [firestore]);
     const { data: allSlipsData, isLoading: slipsLoading } = useCollection<any>(allSlipsQuery);
+    
+    const leavesQuery = useMemoFirebase(() => collection(firestore, 'leaves'), [firestore]);
+    const { data: leavesData, isLoading: leavesLoading } = useCollection<any>(leavesQuery);
 
     const payrollSlipsData = React.useMemo(() => {
         if (!allSlipsData || !selectedRunId) return [];
         return allSlipsData.filter(slip => slip.payrollRunId === selectedRunId);
     }, [allSlipsData, selectedRunId]);
 
-    const isLoading = employeesLoading || departmentsLoading || salaryGradesLoading || jobTitlesLoading || attendancesLoading || settingsLoading || payrollRunsLoading;
+    const isLoading = employeesLoading || departmentsLoading || salaryGradesLoading || jobTitlesLoading || attendancesLoading || settingsLoading || payrollRunsLoading || leavesLoading;
 
     // Memoized Reports Data
     const salaryReport = React.useMemo(() => {
@@ -196,12 +201,19 @@ export default function ReportsPage() {
     }, [payrollSlipsData, employeesData]);
 
     const selectedEmployeeData = fullEmployeeDetails.find(emp => emp.id === selectedEmployeeId);
+    const employeeApprovedLeaves = React.useMemo(() => {
+        if (!leavesData || !selectedEmployeeId) return [];
+        return leavesData.filter(l => l.employeeId === selectedEmployeeId && l.status === 'Approved');
+    }, [leavesData, selectedEmployeeId]);
+    const selectedLeaveData = leavesData?.find(l => l.id === selectedLeaveId);
+
 
     const certificateTypes = [
         { value: 'salary', label: dict.reports.certificates.types.salary },
         { value: 'experience', label: dict.reports.certificates.types.experience },
         { value: 'to-whom-it-may-concern', label: dict.reports.certificates.types.toWhom },
         { value: 'end-of-service', label: dict.reports.certificates.types.endOfService },
+        { value: 'leave', label: dict.reports.certificates.types.leave },
     ];
     const jobTypes = Object.entries(dict.employeeForm.jobTypes).map(([value, label]) => ({ value, label }));
 
@@ -216,6 +228,8 @@ export default function ReportsPage() {
                 return <ToWhomItMayConcernCertificate employee={selectedEmployeeData} settings={settingsData} />;
             case 'end-of-service':
                 return <EndOfServiceCertificate employee={selectedEmployeeData} settings={settingsData} />;
+            case 'leave':
+                return <LeaveCertificate employee={selectedEmployeeData} leave={selectedLeaveData} settings={settingsData} />;
             default:
                 return null;
         }
@@ -587,7 +601,7 @@ export default function ReportsPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                         <Select onValueChange={setSelectedEmployeeId} value={selectedEmployeeId || ''}>
                             <SelectTrigger><SelectValue placeholder={dict.reports.certificates.selectEmployee} /></SelectTrigger>
                             <SelectContent>
@@ -600,12 +614,22 @@ export default function ReportsPage() {
                             <SelectTrigger><SelectValue placeholder={dict.reports.certificates.selectCertificate} /></SelectTrigger>
                             <SelectContent>
                                 {certificateTypes.map(cert => (
-                                    <SelectItem key={cert.value} value={cert.value}>{cert.label}</SelectItem>
+                                    <SelectItem key={cert.value} value={cert.value} disabled={cert.value === 'end-of-service' && selectedEmployeeData?.status === 'Active'}>{cert.label}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
+                        {selectedCertificate === 'leave' && (
+                            <Select onValueChange={setSelectedLeaveId} value={selectedLeaveId || ''}>
+                                <SelectTrigger><SelectValue placeholder={dict.reports.certificates.selectLeave} /></SelectTrigger>
+                                <SelectContent>
+                                    {employeeApprovedLeaves.map(leave => (
+                                        <SelectItem key={leave.id} value={leave.id}>{format(leave.startDate.toDate(), "PPP")} - {format(leave.endDate.toDate(), "PPP")}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
                     </div>
-                    <Button onClick={() => setIsPreviewOpen(true)} disabled={!selectedEmployeeId || !selectedCertificate || (selectedCertificate === 'end-of-service' && selectedEmployeeData?.status === 'Active')}>
+                    <Button onClick={() => setIsPreviewOpen(true)} disabled={!selectedEmployeeId || !selectedCertificate || (selectedCertificate === 'leave' && !selectedLeaveId)}>
                         {dict.reports.certificates.preview}
                     </Button>
                 </CardContent>
@@ -627,3 +651,5 @@ export default function ReportsPage() {
     </>
   );
 }
+
+    

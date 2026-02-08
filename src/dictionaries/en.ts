@@ -39,6 +39,7 @@ const dictionary = {
         "dashboard": "Dashboard",
         "employees": "Staff Affairs",
         "attendance": "Attendance",
+        "leaves": "Leaves",
         "userManagement": "User Management",
         "payroll": "Payroll",
         "advances": "Advances",
@@ -281,6 +282,49 @@ const dictionary = {
             "statusSaved": "Status saved successfully."
         }
     },
+    "leaves": {
+        "title": "Leave Management",
+        "addLeave": "New Leave Request",
+        "manageTitle": "Leave Requests",
+        "manageDescription": "Review and manage all employee leave requests.",
+        "table": {
+            "employee": "Employee",
+            "leaveType": "Leave Type",
+            "startDate": "Start Date",
+            "endDate": "End Date",
+            "status": "Status"
+        },
+        "noLeaves": "No leave requests found.",
+        "dialogs": {
+            "addTitle": "New Leave Request",
+            "addDescription": "Fill in the details to submit a leave request."
+        },
+        "form": {
+            "leaveType": "Leave Type",
+            "selectLeaveType": "Select a leave type",
+            "startDate": "Start Date",
+            "endDate": "End Date",
+            "reason": "Reason",
+            "reasonPlaceholder": "Briefly describe the reason for your leave"
+        },
+        "toasts": {
+            "statusUpdated": "Leave Status Updated",
+            "statusUpdatedDescription": "Leave for {employeeName} has been {status}.",
+            "added": "Leave Request Submitted",
+            "addedDescription": "Your leave request has been submitted for approval."
+        },
+        "statuses": {
+            "Pending": "Pending",
+            "Approved": "Approved",
+            "Rejected": "Rejected"
+        },
+        "leaveTypes": {
+            "Annual": "Annual",
+            "Sick": "Sick",
+            "Emergency": "Emergency",
+            "Unpaid": "Unpaid"
+        }
+    },
     "advances": {
         "title": "Salary Advances",
         "addAdvance": "Add Advance",
@@ -440,13 +484,15 @@ const dictionary = {
             "description": "Select an employee and a certificate type to generate a printable document.",
             "selectEmployee": "Select Employee...",
             "selectCertificate": "Select Certificate Type...",
+            "selectLeave": "Select Approved Leave...",
             "preview": "Preview Certificate",
             "previewTitle": "Certificate Preview",
             "types": {
                 "salary": "Salary Certificate",
                 "experience": "Experience Certificate",
                 "toWhom": "To Whom It May Concern Certificate",
-                "endOfService": "End of Service Certificate"
+                "endOfService": "End of Service Certificate",
+                "leave": "Leave Certificate"
             }
         },
         "taxReport": {
@@ -496,6 +542,12 @@ const dictionary = {
             "body3": "We kindly request you to take the necessary action from your end to complete his/her insurance benefits settlement procedures.",
             "employeeName": "Name: {name}",
             "employeeJob": "Position: {job}"
+        },
+        "leave": {
+            "title": "Leave Certificate",
+            "body1": "The Human Resources Department at {universityName} certifies that Mr./Ms.: {employeeName}, holding the position of {jobTitle}, has been granted leave.",
+            "body2": "This {leaveType} leave is approved for the period from {startDate} to {endDate}.",
+            "error": "Could not generate certificate. Please ensure an employee and an approved leave are selected."
         }
     },
     "settings": {
@@ -733,3 +785,5 @@ const dictionary = {
 };
 
 export default dictionary;
+
+    

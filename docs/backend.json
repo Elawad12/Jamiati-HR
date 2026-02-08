@@ -438,6 +438,63 @@
         "status"
       ]
     },
+    "Leave": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Leave",
+      "type": "object",
+      "description": "Represents an employee leave request.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the leave request."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to the Employee who is requesting leave."
+        },
+        "startDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The start date of the leave period."
+        },
+        "endDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The end date of the leave period."
+        },
+        "leaveType": {
+          "type": "string",
+          "description": "The type of leave being requested.",
+          "enum": [
+            "Annual",
+            "Sick",
+            "Emergency",
+            "Unpaid"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason for the leave request."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the leave request.",
+          "enum": [
+            "Pending",
+            "Approved",
+            "Rejected"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "startDate",
+        "endDate",
+        "leaveType",
+        "status"
+      ]
+    },
     "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
@@ -794,6 +851,22 @@
         }
       },
       {
+        "path": "/leaves/{leaveId}",
+        "definition": {
+          "entityName": "Leave",
+          "schema": {
+            "$ref": "#/backend/entities/Leave"
+          },
+          "description": "Stores employee leave requests.",
+          "params": [
+            {
+              "name": "leaveId",
+              "description": "The unique identifier of the leave request record."
+            }
+          ]
+        }
+      },
+      {
         "path": "/users/{userId}",
         "definition": {
           "entityName": "User",
@@ -893,3 +966,5 @@
     "reasoning": "The Firestore data structure has been updated to support a more detailed payroll system. The 'Payroll' entity was renamed to 'PayrollRun' for clarity. New entities 'PayrollSlip' and 'Advance' have been introduced to store detailed payroll calculations per employee and to manage salary advances, respectively. The 'JobTitle' entity now includes an 'allowances' object for role-specific benefits. The 'GeneralSettings' entity was updated to include configurable rates for general allowances and deductions, replacing the single 'deductionRate' with more specific fields like 'socialSecurityRate' and 'taxRate'. A new 'PayrollComponent' entity was added to allow dynamic creation of earnings and deductions. The firestore structure reflects these new collections and renames, ensuring a scalable and organized database schema for the enhanced HR system.\n"
   }
 }
+
+    

@@ -39,6 +39,7 @@ const dictionary = {
         "dashboard": "الرئيسية",
         "employees": "شؤون الأفراد",
         "attendance": "الحضور",
+        "leaves": "الإجازات",
         "userManagement": "إدارة المستخدمين",
         "payroll": "المرتبات والأجور",
         "advances": "السلفيات",
@@ -164,7 +165,7 @@ const dictionary = {
         "tabs": {
             "details": "التفاصيل",
             "advances": "السلفيات",
-            "attendance": "الحضور"
+            "attendance": "الحض attendance"
         },
         "details": {
             "nationalId": "الرقم الوطني",
@@ -279,6 +280,49 @@ const dictionary = {
             "attendanceUpdated": "تم تحديث الحضور",
             "attendanceMarked": "تم تسجيل الحضور",
             "statusSaved": "تم حفظ الحالة بنجاح."
+        }
+    },
+    "leaves": {
+        "title": "إدارة الإجازات",
+        "addLeave": "طلب إجازة جديد",
+        "manageTitle": "طلبات الإجازات",
+        "manageDescription": "مراجعة وإدارة جميع طلبات إجازات الموظفين.",
+        "table": {
+            "employee": "الموظف",
+            "leaveType": "نوع الإجازة",
+            "startDate": "تاريخ البدء",
+            "endDate": "تاريخ الانتهاء",
+            "status": "الحالة"
+        },
+        "noLeaves": "لا توجد طلبات إجازة.",
+        "dialogs": {
+            "addTitle": "طلب إجازة جديد",
+            "addDescription": "املأ التفاصيل لتقديم طلب إجازة."
+        },
+        "form": {
+            "leaveType": "نوع الإجازة",
+            "selectLeaveType": "اختر نوع الإجازة",
+            "startDate": "تاريخ البدء",
+            "endDate": "تاريخ الانتهاء",
+            "reason": "السبب",
+            "reasonPlaceholder": "اذكر سبب طلب الإجازة بإيجاز"
+        },
+        "toasts": {
+            "statusUpdated": "تم تحديث حالة الإجازة",
+            "statusUpdatedDescription": "تم {status} طلب إجازة {employeeName}.",
+            "added": "تم تقديم طلب الإجازة",
+            "addedDescription": "تم تقديم طلب الإجازة الخاص بك للموافقة."
+        },
+        "statuses": {
+            "Pending": "معلقة",
+            "Approved": "موافق عليها",
+            "Rejected": "مرفوضة"
+        },
+        "leaveTypes": {
+            "Annual": "سنوية",
+            "Sick": "مرضية",
+            "Emergency": "طارئة",
+            "Unpaid": "بدون أجر"
         }
     },
     "advances": {
@@ -440,13 +484,15 @@ const dictionary = {
             "description": "اختر موظفًا ونوع شهادة لإنشاء مستند قابل للطباعة.",
             "selectEmployee": "اختر الموظف...",
             "selectCertificate": "اختر نوع الشهادة...",
+            "selectLeave": "اختر إجازة موافق عليها...",
             "preview": "معاينة الشهادة",
             "previewTitle": "معاينة الشهادة",
             "types": {
                 "salary": "شهادة راتب",
                 "experience": "شهادة خبرة",
                 "toWhom": "شهادة لمن يهمه الأمر",
-                "endOfService": "شهادة إنهاء خدمة"
+                "endOfService": "شهادة إنهاء خدمة",
+                "leave": "شهادة إجازة"
             }
         },
         "taxReport": {
@@ -496,6 +542,12 @@ const dictionary = {
             "body3": "نرجو منكم اتخاذ الإجراءات اللازمة من طرفكم لإكمال إجراءات تسوية مستحقاته التأمينية.",
             "employeeName": "الاسم: {name}",
             "employeeJob": "الوظيفة: {job}"
+        },
+        "leave": {
+            "title": "شهادة إجازة",
+            "body1": "تشهد إدارة الموارد البشرية في {universityName} بأن السيد/ة: {employeeName}، الذي/التي يشغل/تشغل منصب {jobTitle}، قد مُنح/ت إجازة.",
+            "body2": "هذه الإجازة ({leaveType}) موافق عليها للفترة من {startDate} إلى {endDate}.",
+            "error": "تعذر إنشاء الشهادة. يرجى التأكد من اختيار موظف وإجازة موافق عليها."
         }
     },
     "settings": {
@@ -560,7 +612,7 @@ const dictionary = {
             "roleName": "اسم الدور"
         },
         "backup": {
-            "title": "النسخ الاحتياطي الآلي",
+            "title": "النسخ الاحتياطي",
             "description": "عرض سجل النسخ الاحتياطي وبدء نسخ احتياطي يدوي.",
             "manualBackup": "نسخ احتياطي يدوي",
             "manualDescription": "إنشاء نسخة احتياطية من قاعدة البيانات على الفور.",

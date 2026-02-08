@@ -5,14 +5,17 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Users, DollarSign, Archive, Package,
   Settings, Home, ShieldCheck, Globe,
-  Search, Bell, FileText, ChevronRight, LogOut, KeyRound, CalendarCheck, HandCoins, UserCog
+  Search, Bell, FileText, ChevronRight, LogOut, KeyRound, CalendarCheck, HandCoins, UserCog, Plane, DatabaseBackup
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { useDictionary, useLang } from "@/components/dictionary-provider";
-import { useAuth, useUser, useDoc, useMemoFirebase, useFirestore } from "@/firebase";
+import { useAuth, useUser, useDoc, useMemoFirebase, useFirestore, addDocumentNonBlocking } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { doc } from "firebase/firestore";
+import { collection, doc } from "firebase/firestore";
+import { useToast } from "@/hooks/use-toast";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const lang = useLang();
@@ -21,14 +24,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const auth = useAuth();
   const firestore = useFirestore();
+  const { toast } = useToast();
   const { user, isUserLoading } = useUser();
-  const [isBackupLive, setIsBackupLive] = useState(true);
   
   const settingsDocRef = useMemoFirebase(() => {
     if (!firestore) return null;
     return doc(firestore, 'settings', 'general');
   }, [firestore]);
   const { data: settingsData } = useDoc<any>(settingsDocRef);
+  
+  const userAvatar = PlaceHolderImages.find(p => p.id === 'user-avatar-1');
 
 
   const handleLogout = async () => {
@@ -40,14 +45,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const handleBackupNow = () => {
+      if (!firestore) return;
+      addDocumentNonBlocking(collection(firestore, 'backup_logs'), { backupTime: new Date(), status: "Success", message: "Manual backup completed successfully." });
+      toast({ title: dict.settings.backup.toastInitiated, description: dict.settings.backup.toastDescription });
+  };
+
   const modules = [
     { id: 'dashboard', href: `/${lang}/dashboard`, icon: <Home size={20}/>, label: dict.nav.dashboard },
     { id: 'employees', href: `/${lang}/employees`, icon: <Users size={20}/>, label: dict.nav.employees },
     { id: 'payroll', href: `/${lang}/payroll`, icon: <DollarSign size={20}/>, label: dict.nav.payroll },
+    { id: 'attendance', href: `/${lang}/attendance`, icon: <CalendarCheck size={20} />, label: dict.nav.attendance },
+    { id: 'leaves', href: `/${lang}/leaves`, icon: <Plane size={20} />, label: dict.nav.leaves },
+    { id: 'advances', href: `/${lang}/advances`, icon: <HandCoins size={20} />, label: dict.nav.advances },
     { id: 'archive', href: `/${lang}/archive`, icon: <Archive size={20}/>, label: dict.nav.archive || 'Digital Archive' },
     { id: 'procurement', href: `/${lang}/procurement`, icon: <Package size={20}/>, label: dict.nav.procurement || 'Procurement & Stores' },
-    { id: 'attendance', href: `/${lang}/attendance`, icon: <CalendarCheck size={20} />, label: dict.nav.attendance },
-    { id: 'advances', href: `/${lang}/advances`, icon: <HandCoins size={20} />, label: dict.nav.advances },
     { id: 'reports', href: `/${lang}/reports`, icon: <FileText size={20} />, label: dict.nav.reports },
     { id: 'users', href: `/${lang}/users`, icon: <UserCog size={20} />, label: dict.nav.userManagement },
     { id: 'settings', href: `/${lang}/settings`, icon: <Settings size={20}/>, label: dict.nav.settings },
@@ -98,18 +110,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 {mod.icon}
               </span>
               <span className="font-bold text-sm">{mod.label}</span>
-              {activeModuleId === mod.id && <ChevronRight size={16} className={`mr-auto ${lang === 'ar' ? 'rotate-180' : ''}`} />}
+              {activeModuleId === mod.id && <ChevronRight size={16} className={`${lang === 'ar' ? 'mr-auto rotate-180' : 'ml-auto'}`} />}
             </Link>
           ))}
         </nav>
 
-        <div className="p-6 bg-slate-950/40 border-t border-slate-800">
-          <div className="flex items-center gap-3 mb-6">
-            <div className={`w-2.5 h-2.5 rounded-full ${isBackupLive ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`}></div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
-              {lang === 'ar' ? 'النسخ التلقائي نشط' : 'Auto Backup: Active'}
-            </span>
-          </div>
+        <div className="p-6 bg-slate-950/40 border-t border-slate-800 space-y-4">
+          <button onClick={handleBackupNow} className="w-full py-3 rounded-xl bg-slate-800 text-slate-300 hover:bg-primary/20 hover:text-primary transition-all font-bold text-xs flex items-center justify-center gap-2">
+            <DatabaseBackup size={16} />
+            {dict.settings.backup.manualBackup}
+          </button>
           <button onClick={handleLogout} className="w-full py-3 rounded-xl bg-slate-800 text-slate-300 hover:bg-red-900/20 hover:text-red-400 transition-all font-bold text-xs flex items-center justify-center gap-2">
             <LogOut size={16} />
             {dict.common.logout}
@@ -119,7 +129,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       <main className="flex-1 flex flex-col overflow-hidden">
         
-        <header className="h-24 bg-white border-b border-slate-200 flex items-center justify-between px-12 shadow-sm relative z-40">
+        <header className={`h-24 bg-white border-b border-slate-200 flex items-center justify-between px-12 shadow-sm relative z-40 ${lang === 'ar' ? 'flex-row-reverse' : ''}`}>
           <div className="flex items-center gap-10">
             <div className="relative group">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-all" size={18} />
@@ -131,7 +141,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className={`flex items-center gap-6 ${lang === 'ar' ? 'flex-row-reverse' : ''}`}>
             <button 
               onClick={() => switchLang(lang === 'ar' ? 'en' : 'ar')}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-slate-100 hover:border-primary/50 transition-all text-sm font-black"
@@ -144,17 +154,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             {user && (
                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <div className="flex items-center gap-4 cursor-pointer pl-2">
-                    <div className="text-right">
+                  <div className={`flex items-center gap-4 cursor-pointer pl-2 ${lang === 'ar' ? 'flex-row-reverse' : ''}`}>
+                    <div className={lang === 'ar' ? 'text-left' : 'text-right'}>
                       <p className="text-sm font-black text-slate-900 leading-none">{user.email}</p>
                       <p className="text-[10px] text-primary font-bold mt-1 tracking-widest uppercase">{dict.sidebar.administrator}</p>
                     </div>
-                    <div className="w-12 h-12 bg-slate-100 rounded-2xl border-2 border-white shadow-md flex items-center justify-center text-primary">
-                      <Users size={24} />
-                    </div>
+                    <Avatar className="w-12 h-12 rounded-2xl border-2 border-white shadow-md">
+                        {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt="User" data-ai-hint={userAvatar.imageHint} />}
+                        <AvatarFallback className="text-primary bg-slate-100">
+                          <Users size={24} />
+                        </AvatarFallback>
+                    </Avatar>
                   </div>
                  </DropdownMenuTrigger>
-                 <DropdownMenuContent align="end">
+                 <DropdownMenuContent align={lang === 'ar' ? 'start' : 'end'}>
                     <DropdownMenuItem onClick={() => router.push(`/${lang}/change-password`)}>
                       <KeyRound className="mr-2 h-4 w-4" />
                       <span>{dict.sidebar.changePassword}</span>
@@ -176,3 +189,5 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+    

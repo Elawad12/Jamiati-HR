@@ -160,6 +160,16 @@ service cloud.firestore {
       // More granular rules can be added for employees to view their own advances.
     }
 
+    /**
+     * @description Stores employee leave requests.
+     * @path /leaves/{leaveId}
+     */
+    match /leaves/{leaveId} {
+      allow read, list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+
 
     /**
      * @description Stores user profiles. A user can only access their own document. Admins can manage all users.
@@ -218,3 +228,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
