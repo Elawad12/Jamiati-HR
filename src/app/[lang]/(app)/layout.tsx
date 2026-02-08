@@ -83,14 +83,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
 
   return (
-    <div className="flex h-screen bg-slate-100 rtl:flex-row-reverse" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+    <div className={cn("flex h-screen bg-slate-100", lang === 'ar' && "flex-row-reverse")}>
       
       <aside className="w-72 bg-slate-900 text-white flex-col shadow-2xl z-50 hidden md:flex">
-        <div className="p-8 border-b border-slate-800 flex items-center gap-4 rtl:flex-row-reverse">
+        <div className={cn("p-8 border-b border-slate-800 flex items-center gap-4", lang === 'ar' && "flex-row-reverse")}>
           <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20">
              <Building2 className="text-white" size={28} />
           </div>
-          <div className="rtl:text-right">
+          <div className={cn(lang === 'ar' && "text-right")}>
             <h1 className="text-xl font-black tracking-tight">{settingsData?.universityName || dict.login.title}</h1>
             <p className="text-[10px] text-primary/70 font-bold tracking-widest uppercase">ERP v1.0</p>
           </div>
@@ -101,17 +101,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Link 
               key={mod.id}
               href={mod.href}
-              className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 group rtl:flex-row-reverse ${
+              className={cn(
+                "w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 group",
+                lang === 'ar' && "flex-row-reverse",
                 activeModuleId === mod.id 
                 ? 'bg-primary shadow-xl shadow-primary/20 text-white' 
                 : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-              }`}
+              )}
             >
-              <span className={activeModuleId === mod.id ? 'text-white' : 'text-primary/80 group-hover:text-primary'}>
+              <span className={cn(activeModuleId === mod.id ? 'text-white' : 'text-primary/80 group-hover:text-primary')}>
                 {mod.icon}
               </span>
               <span className="font-bold text-sm">{mod.label}</span>
-              {activeModuleId === mod.id && <ChevronRight size={16} className="ltr:ml-auto rtl:mr-auto rtl:rotate-180" />}
+              {activeModuleId === mod.id && <ChevronRight size={16} className={cn(lang === 'ar' ? 'mr-auto rotate-180' : 'ml-auto')} />}
             </Link>
           ))}
         </nav>
@@ -130,19 +132,22 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       <main className="flex-1 flex flex-col overflow-hidden">
         
-        <header className="h-24 bg-white border-b border-slate-200 flex items-center justify-between px-12 shadow-sm relative z-40 rtl:flex-row-reverse">
+        <header className={cn("h-24 bg-white border-b border-slate-200 flex items-center justify-between px-12 shadow-sm relative z-40", lang === 'ar' && "flex-row-reverse")}>
           <div className="flex items-center gap-10">
             <div className="relative group">
-              <Search className="absolute ltr:left-4 rtl:right-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-all" size={18} />
+              <Search className={cn("absolute top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-all", lang === 'ar' ? 'right-4' : 'left-4')} size={18} />
               <input 
                 type="text" 
-                placeholder={lang === 'ar' ? 'بحث...' : 'Search...'}
-                className="w-full md:w-[480px] bg-slate-100 border-none rounded-2xl py-3.5 ltr:pl-12 rtl:pr-12 ltr:pr-6 rtl:pl-6 focus:ring-2 focus:ring-primary focus:bg-white transition-all outline-none text-sm"
+                placeholder={dict.common.search}
+                className={cn(
+                  "w-full md:w-[480px] bg-slate-100 border-none rounded-2xl py-3.5 focus:ring-2 focus:ring-primary focus:bg-white transition-all outline-none text-sm",
+                  lang === 'ar' ? 'pr-12 pl-6' : 'pl-12 pr-6'
+                )}
               />
             </div>
           </div>
 
-          <div className="flex items-center gap-6 rtl:flex-row-reverse">
+          <div className={cn("flex items-center gap-6", lang === 'ar' && "flex-row-reverse")}>
             <button 
               onClick={() => switchLang(lang === 'ar' ? 'en' : 'ar')}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-slate-100 hover:border-primary/50 transition-all text-sm font-black"
@@ -155,8 +160,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             {user && (
                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <div className="flex items-center gap-4 cursor-pointer ltr:pl-2 rtl:pr-2 rtl:flex-row-reverse">
-                    <div className="ltr:text-right rtl:text-left">
+                  <div className={cn("flex items-center gap-4 cursor-pointer", lang === 'ar' ? 'pr-2 flex-row-reverse' : 'pl-2')}>
+                    <div className={cn(lang === 'ar' ? 'text-left' : 'text-right')}>
                       <p className="text-sm font-black text-slate-900 leading-none">{user.email}</p>
                       <p className="text-[10px] text-primary font-bold mt-1 tracking-widest uppercase">{dict.sidebar.administrator}</p>
                     </div>
@@ -170,11 +175,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                  </DropdownMenuTrigger>
                  <DropdownMenuContent align={lang === 'ar' ? 'start' : 'end'}>
                     <DropdownMenuItem onClick={() => router.push(`/${lang}/change-password`)}>
-                      <KeyRound className="h-4 w-4 ltr:mr-2 rtl:ml-2" />
+                      <KeyRound className={cn("h-4 w-4", lang === 'ar' ? 'ml-2' : 'mr-2')} />
                       <span>{dict.sidebar.changePassword}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={handleLogout}>
-                      <LogOut className="h-4 w-4 ltr:mr-2 rtl:ml-2" />
+                      <LogOut className={cn("h-4 w-4", lang === 'ar' ? 'ml-2' : 'mr-2')} />
                       <span>{dict.common.logout}</span>
                     </DropdownMenuItem>
                  </DropdownMenuContent>
