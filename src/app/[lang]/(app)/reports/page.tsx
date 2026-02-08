@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, doc, query, where } from "firebase/firestore";
+import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -72,11 +72,13 @@ export default function ReportsPage() {
     const payrollRunsQuery = useMemoFirebase(() => collection(firestore, 'payroll_runs'), [firestore]);
     const { data: payrollRunsData, isLoading: payrollRunsLoading } = useCollection<any>(payrollRunsQuery);
 
-    const payrollSlipsQuery = useMemoFirebase(() => {
-        if (!selectedRunId) return null;
-        return query(collection(firestore, 'payroll_slips'), where("payrollRunId", "==", selectedRunId));
-    }, [firestore, selectedRunId]);
-    const { data: payrollSlipsData, isLoading: slipsLoading } = useCollection<any>(payrollSlipsQuery);
+    const allSlipsQuery = useMemoFirebase(() => collection(firestore, 'payroll_slips'), [firestore]);
+    const { data: allSlipsData, isLoading: slipsLoading } = useCollection<any>(allSlipsQuery);
+
+    const payrollSlipsData = React.useMemo(() => {
+        if (!allSlipsData || !selectedRunId) return [];
+        return allSlipsData.filter(slip => slip.payrollRunId === selectedRunId);
+    }, [allSlipsData, selectedRunId]);
 
     const isLoading = employeesLoading || departmentsLoading || salaryGradesLoading || jobTitlesLoading || attendancesLoading || settingsLoading || payrollRunsLoading;
 
@@ -625,5 +627,3 @@ export default function ReportsPage() {
     </>
   );
 }
-
-    

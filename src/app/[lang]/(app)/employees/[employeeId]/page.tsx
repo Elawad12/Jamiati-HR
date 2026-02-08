@@ -1,7 +1,7 @@
 "use client";
 
 import { useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase";
-import { doc, collection, query, where } from "firebase/firestore";
+import { doc, collection } from "firebase/firestore";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,11 +42,19 @@ export default function EmployeeProfilePage() {
   const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
   const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
   
-  const advancesQuery = useMemoFirebase(() => query(collection(firestore, "advances"), where("employeeId", "==", employeeId)), [firestore, employeeId]);
-  const { data: advancesData, isLoading: advancesLoading } = useCollection<any>(advancesQuery);
+  const allAdvancesQuery = useMemoFirebase(() => collection(firestore, 'advances'), [firestore]);
+  const { data: allAdvancesData, isLoading: advancesLoading } = useCollection<any>(allAdvancesQuery);
+  const advancesData = useMemo(() => {
+      if (!allAdvancesData) return [];
+      return allAdvancesData.filter(adv => adv.employeeId === employeeId);
+  }, [allAdvancesData, employeeId]);
 
-  const attendanceQuery = useMemoFirebase(() => query(collection(firestore, "attendances"), where("employeeId", "==", employeeId)), [firestore, employeeId]);
-  const { data: attendanceData, isLoading: attendanceLoading } = useCollection<any>(attendanceQuery);
+  const allAttendanceQuery = useMemoFirebase(() => collection(firestore, 'attendances'), [firestore]);
+  const { data: allAttendanceData, isLoading: attendanceLoading } = useCollection<any>(allAttendanceQuery);
+  const attendanceData = useMemo(() => {
+    if (!allAttendanceData) return [];
+    return allAttendanceData.filter(att => att.employeeId === employeeId);
+  }, [allAttendanceData, employeeId]);
   
   const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
   const { data: settingsData, isLoading: settingsLoading } = useDoc<any>(settingsDocRef);

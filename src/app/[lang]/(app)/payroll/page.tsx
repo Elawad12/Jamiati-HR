@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/page-header";
 import { useCollection, useDoc, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError } from "@/firebase";
-import { collection, doc, getDocs, query, where, writeBatch } from "firebase/firestore";
+import { collection, doc, getDocs, query, writeBatch } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -51,8 +51,12 @@ export default function PayrollPage() {
   const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
   const { data: settingsData, isLoading: settingsLoading } = useDoc<any>(settingsDocRef);
   
-  const advancesQuery = useMemoFirebase(() => query(collection(firestore, 'advances'), where('status', '==', 'Pending')), [firestore]);
-  const { data: advancesData, isLoading: advancesLoading } = useCollection<any>(advancesQuery);
+  const allAdvancesQuery = useMemoFirebase(() => collection(firestore, 'advances'), [firestore]);
+  const { data: allAdvancesData, isLoading: advancesLoading } = useCollection<any>(allAdvancesQuery);
+  const advancesData = React.useMemo(() => {
+    if (!allAdvancesData) return [];
+    return allAdvancesData.filter(adv => adv.status === 'Pending');
+  }, [allAdvancesData]);
   
   const payrollComponentsQuery = useMemoFirebase(() => collection(firestore, 'payroll_components'), [firestore]);
   const { data: payrollComponentsData, isLoading: payrollComponentsLoading } = useCollection<any>(payrollComponentsQuery);

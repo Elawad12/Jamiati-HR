@@ -4,8 +4,8 @@ import React from "react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
-import { collection, query, where, getDocs, doc } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -41,58 +41,47 @@ export default function AttendancePage() {
   const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
   const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
 
-  const attendanceQuery = useMemoFirebase(() => {
-    if (!firestore || !formattedDate) return null;
-    return query(collection(firestore, 'attendances'), where('date', '==', formattedDate));
-  }, [firestore, formattedDate]);
+  const allAttendanceQuery = useMemoFirebase(() => collection(firestore, 'attendances'), [firestore]);
+  const { data: allAttendanceData, isLoading: attendanceLoading } = useCollection<any>(allAttendanceQuery);
 
-  const { data: attendanceData, isLoading: attendanceLoading } = useCollection<any>(attendanceQuery);
+  const attendanceData = React.useMemo(() => {
+      if (!allAttendanceData || !formattedDate) return [];
+      return allAttendanceData.filter(att => att.date === formattedDate);
+  }, [allAttendanceData, formattedDate]);
+
 
   const isLoading = employeesLoading || attendanceLoading;
 
   const handleStatusChange = (employeeId: string, status: string) => {
     if (!date || !firestore || !formattedDate) return;
-
-    const q = query(collection(firestore, 'attendances'), 
-        where('employeeId', '==', employeeId),
-        where('date', '==', formattedDate)
-    );
     
-    getDocs(q).then(querySnapshot => {
-        if (status === 'clear') {
-            if (!querySnapshot.empty) {
-                const recordDoc = querySnapshot.docs[0];
-                const recordRef = doc(firestore, 'attendances', recordDoc.id);
-                deleteDocumentNonBlocking(recordRef);
-                toast({ title: dict.attendance.toasts.statusCleared, description: dict.attendance.toasts.statusClearedDescription });
-            }
-        } else {
-            if (!querySnapshot.empty) {
-                // Update existing record
-                const recordDoc = querySnapshot.docs[0];
-                const recordRef = doc(firestore, 'attendances', recordDoc.id);
-                updateDocumentNonBlocking(recordRef, { status });
-                toast({ title: dict.attendance.toasts.attendanceUpdated, description: dict.attendance.toasts.statusSaved });
-            } else {
-                // Create new record
-                const attendanceCollection = collection(firestore, 'attendances');
-                addDocumentNonBlocking(attendanceCollection, {
-                    employeeId,
-                    date: formattedDate,
-                    status,
-                });
-                toast({ title: dict.attendance.toasts.attendanceMarked, description: dict.attendance.toasts.statusSaved });
-            }
+    const existingRecord = allAttendanceData?.find(
+        att => att.employeeId === employeeId && att.date === formattedDate
+    );
+
+    if (status === 'clear') {
+        if (existingRecord) {
+            const recordRef = doc(firestore, 'attendances', existingRecord.id);
+            deleteDocumentNonBlocking(recordRef);
+            toast({ title: dict.attendance.toasts.statusCleared, description: dict.attendance.toasts.statusClearedDescription });
         }
-    }).catch(error => {
-        // This will catch read errors from getDocs
-        console.error("Error getting attendance doc: ", error);
-        const contextualError = new FirestorePermissionError({
-          operation: 'list', // getDocs is a list operation
-          path: `attendances`,
-        });
-        errorEmitter.emit('permission-error', contextualError);
-    });
+    } else {
+        if (existingRecord) {
+            // Update existing record
+            const recordRef = doc(firestore, 'attendances', existingRecord.id);
+            updateDocumentNonBlocking(recordRef, { status });
+            toast({ title: dict.attendance.toasts.attendanceUpdated, description: dict.attendance.toasts.statusSaved });
+        } else {
+            // Create new record
+            const attendanceCollection = collection(firestore, 'attendances');
+            addDocumentNonBlocking(attendanceCollection, {
+                employeeId,
+                date: formattedDate,
+                status,
+            });
+            toast({ title: dict.attendance.toasts.attendanceMarked, description: dict.attendance.toasts.statusSaved });
+        }
+    }
   };
 
   const employeeAttendanceList = React.useMemo(() => {
