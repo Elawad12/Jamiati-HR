@@ -130,25 +130,46 @@ export default function SettingsPage() {
     itemToDelete: null as {id: string, name: string, type: 'department' | 'jobTitle' | 'salaryGrade' | 'role' | 'payrollComponent'} | null
   });
 
-  const salaryGradesQuery = useMemoFirebase(() => collection(firestore, 'salary_grades'), [firestore]);
+  const salaryGradesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'salary_grades');
+  }, [firestore]);
   const { data: salaryGradesData, isLoading: salaryGradesLoading } = useCollection<any>(salaryGradesQuery);
   
-  const rolesQuery = useMemoFirebase(() => collection(firestore, 'roles'), [firestore]);
+  const rolesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'roles');
+  }, [firestore]);
   const { data: rolesData, isLoading: rolesLoading } = useCollection<any>(rolesQuery);
 
-  const departmentsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+  const departmentsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'departments');
+  }, [firestore]);
   const { data: departmentsData, isLoading: departmentsLoading } = useCollection<any>(departmentsQuery);
 
-  const jobTitlesQuery = useMemoFirebase(() => collection(firestore, 'job_titles'), [firestore]);
+  const jobTitlesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'job_titles');
+  }, [firestore]);
   const { data: jobTitlesData, isLoading: jobTitlesLoading } = useCollection<any>(jobTitlesQuery);
 
-  const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
+  const settingsDocRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, 'settings', 'general');
+  }, [firestore]);
   const { data: settingsData, isLoading: settingsLoading } = useDoc<GeneralSettingsForm>(settingsDocRef);
   
-  const backupLogsQuery = useMemoFirebase(() => collection(firestore, 'backup_logs'), [firestore]);
+  const backupLogsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'backup_logs');
+  }, [firestore]);
   const { data: backupLogsData, isLoading: backupLogsLoading } = useCollection<any>(backupLogsQuery);
 
-  const payrollComponentsQuery = useMemoFirebase(() => collection(firestore, 'payroll_components'), [firestore]);
+  const payrollComponentsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'payroll_components');
+  }, [firestore]);
   const { data: payrollComponentsData, isLoading: payrollComponentsLoading } = useCollection<any>(payrollComponentsQuery);
 
   const isLoading = salaryGradesLoading || rolesLoading || settingsLoading || departmentsLoading || jobTitlesLoading || backupLogsLoading || payrollComponentsLoading;
@@ -225,13 +246,14 @@ export default function SettingsPage() {
     const form = { department: departmentForm, jobTitle: jobTitleForm, salaryGrade: salaryGradeForm, role: roleForm, payrollComponent: payrollComponentForm }[type];
     
     if (action === 'add') {
+      if (!firestore) return;
       addDocumentNonBlocking(collection(firestore, collectionName), values);
       toast({ title: dict.settings.toasts[`${type}Added` as keyof typeof dict.settings.toasts] });
       closeDialog(`add${type.charAt(0).toUpperCase() + type.slice(1)}` as any);
       form.reset();
     } else {
       const selected = selectedItems[type];
-      if (!selected) return;
+      if (!selected || !firestore) return;
       updateDocumentNonBlocking(doc(firestore, collectionName, selected.id), values);
       toast({ title: dict.settings.toasts[`${type}Updated` as keyof typeof dict.settings.toasts] });
       closeDialog(`edit${type.charAt(0).toUpperCase() + type.slice(1)}` as any);
@@ -239,6 +261,7 @@ export default function SettingsPage() {
   };
 
   const handleBackupNow = () => {
+      if (!firestore) return;
       addDocumentNonBlocking(collection(firestore, 'backup_logs'), { backupTime: new Date(), status: "Success", message: "Manual backup completed successfully." });
       toast({ title: dict.settings.backup.toastInitiated, description: dict.settings.backup.toastDescription });
   };
