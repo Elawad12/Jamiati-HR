@@ -75,7 +75,7 @@ export default function LeavesPage() {
         <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <PlusCircle className="mr-2 h-4 w-4" /> {dict.leaves.addLeave}
+              <PlusCircle className={dict.common.dir === 'rtl' ? "ml-2 h-4 w-4" : "mr-2 h-4 w-4"} /> {dict.leaves.addLeave}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
@@ -165,5 +165,3 @@ export default function LeavesPage() {
     </div>
   );
 }
-
-    

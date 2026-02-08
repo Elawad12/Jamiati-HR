@@ -52,7 +52,7 @@ export default function PayrollRunDetailsPage() {
       <PageHeader title={isLoading ? dict.common.loading : pageTitle}>
         <Button asChild variant="outline">
           <Link href={`/${lang}/payroll`}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
+            <ArrowLeft className={dict.common.dir === 'rtl' ? "ml-2 h-4 w-4" : "mr-2 h-4 w-4"} />
             {dict.payrollRunDetails.backToPayroll}
           </Link>
         </Button>

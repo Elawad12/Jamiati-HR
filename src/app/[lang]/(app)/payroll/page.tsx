@@ -273,7 +273,7 @@ export default function PayrollPage() {
             <AlertDialog>
             <AlertDialogTrigger asChild>
                 <Button disabled={isLoading || isPayrollRunning}>
-                {isPayrollRunning ? <><Skeleton className="h-4 w-4 mr-2 animate-spin rounded-full" /> {dict.payroll.running}</> : <><PlusCircle className="mr-2 h-4 w-4" /> {dict.payroll.runNewPayroll}</>}
+                {isPayrollRunning ? <><Skeleton className="h-4 w-4 mr-2 animate-spin rounded-full" /> {dict.payroll.running}</> : <><PlusCircle className={dict.common.dir === 'rtl' ? "ml-2 h-4 w-4" : "mr-2 h-4 w-4"} /> {dict.payroll.runNewPayroll}</>}
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -379,7 +379,7 @@ export default function PayrollPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="outline" size="sm" onClick={() => router.push(`/${lang}/payroll/${run.id}`)}>
-                        <Eye className="mr-2 h-4 w-4" />
+                        <Eye className={dict.common.dir === 'rtl' ? "ml-2 h-4 w-4" : "mr-2 h-4 w-4"} />
                         {dict.common.viewDetails}
                     </Button>
                   </TableCell>

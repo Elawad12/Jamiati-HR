@@ -86,7 +86,7 @@ export default function AdvancesPage() {
         <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <PlusCircle className="mr-2 h-4 w-4" /> {dict.advances.addAdvance}
+              <PlusCircle className={dict.common.dir === 'rtl' ? "ml-2 h-4 w-4" : "mr-2 h-4 w-4"} /> {dict.advances.addAdvance}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">

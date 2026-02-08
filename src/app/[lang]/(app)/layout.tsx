@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Users, DollarSign, Archive, Package,
   Settings, Home, ShieldCheck, Globe,
-  Search, Bell, FileText, ChevronRight, LogOut, KeyRound, CalendarCheck, HandCoins, UserCog, Plane, DatabaseBackup
+  Search, Bell, FileText, ChevronRight, LogOut, KeyRound, CalendarCheck, HandCoins, UserCog, Plane, DatabaseBackup, Building2
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { useDictionary, useLang } from "@/components/dictionary-provider";
@@ -16,6 +16,7 @@ import { collection, doc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { cn } from "@/lib/utils";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const lang = useLang();
@@ -87,7 +88,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <aside className="w-72 bg-slate-900 text-white flex-col shadow-2xl z-50 hidden md:flex">
         <div className="p-8 border-b border-slate-800 flex items-center gap-4">
           <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20">
-            <ShieldCheck className="text-white" size={28} />
+             <Building2 className="text-white" size={28} />
           </div>
           <div>
             <h1 className="text-xl font-black tracking-tight">{settingsData?.universityName || dict.login.title}</h1>
@@ -110,7 +111,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 {mod.icon}
               </span>
               <span className="font-bold text-sm">{mod.label}</span>
-              {activeModuleId === mod.id && <ChevronRight size={16} className={`${lang === 'ar' ? 'mr-auto rotate-180' : 'ml-auto'}`} />}
+              {activeModuleId === mod.id && <ChevronRight size={16} className={cn('ml-auto', lang === 'ar' && 'rotate-180')} />}
             </Link>
           ))}
         </nav>
