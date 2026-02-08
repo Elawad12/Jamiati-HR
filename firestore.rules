@@ -201,11 +201,11 @@ service cloud.firestore {
     }
 
     /**
-     * @description Stores general application settings. Writable by admins.
+     * @description Stores general application settings. Writable by admins. Publicly readable for branding.
      * @path /settings/{settingId}
      */
      match /settings/{settingId} {
-      allow get, list: if isSignedIn();
+      allow get, list: if true;
       allow create, update, delete: if isAdmin();
     }
 
@@ -228,5 +228,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
