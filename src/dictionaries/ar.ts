@@ -160,6 +160,14 @@ const dictionary = {
         "nationalId": "الرقم الوطني",
         "dateOfBirth": "تاريخ الميلاد",
         "pickDate": "اختر تاريخ",
+        "gender": "الجنس",
+        "selectGender": "اختر الجنس",
+        "genders": {
+            "Male": "ذكر",
+            "Female": "أنثى"
+        },
+        "nationality": "الجنسية",
+        "specialization": "التخصص (للأكاديميين)",
         "qualification": "المؤهل العلمي",
         "selectQualification": "اختر مؤهلاً علمياً",
         "qualifications": {
@@ -330,26 +338,44 @@ const dictionary = {
         "tabs": {
             "salary": "تقارير الرواتب",
             "employee": "بيانات الموظفين",
-            "attendance": "الحاضر",
+            "attendance": "الحضور",
             "certificates": "الشهادات"
         },
         "salaryReport": {
-            "title": "نظرة عامة على رواتب الأقسام",
-            "description": "ملخص توزيع الرواتب عبر الأقسام.",
+            "title": "نظرة عامة على الرواتب",
+            "description": "ملخص توزيع الرواتب.",
+            "groupBy": "تجميع حسب",
+            "byDepartment": "القسم",
+            "byJobType": "نوع الوظيفة",
             "department": "القسم",
+            "jobType": "نوع الوظيفة",
             "totalSalary": "إجمالي الراتب (جنيه)",
             "numEmployees": "عدد الموظفين",
             "noData": "لا توجد بيانات رواتب لعرضها."
         },
         "employeeReport": {
             "title": "تقرير بيانات الموظفين",
-            "description": "قائمة كاملة بجميع الموظفين في النظام.",
+            "description": "تصفية وتصدير قائمة مخصصة بالموظفين في النظام.",
             "download": "تنزيل التقرير",
             "name": "الاسم",
             "department": "القسم",
             "jobTitle": "المسمى الوظيفي",
             "hireDate": "تاريخ التعيين",
-            "noEmployees": "لا يوجد موظفين."
+            "gender": "الجنس",
+            "nationality": "الجنسية",
+            "specialization": "التخصص",
+            "noEmployees": "لا يوجد موظفين يطابقون معايير التصفية."
+        },
+        "filters": {
+            "title": "خيارات التصفية",
+            "department": "تصفية حسب القسم",
+            "jobType": "تصفية حسب نوع الوظيفة",
+            "gender": "تصفية حسب الجنس",
+            "nationality": "تصفية حسب الجنسية",
+            "specialization": "تصفية حسب التخصص",
+            "allDepartments": "كل الأقسام",
+            "allJobTypes": "كل أنواع الوظائف",
+            "allGenders": "كلا الجنسين"
         },
         "attendanceReport": {
             "title": "تقرير الحضور",

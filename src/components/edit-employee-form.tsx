@@ -23,12 +23,15 @@ const formSchema = z.object({
   thirdName: z.string().optional(),
   lastName: z.string().min(1, { message: 'Last name is required.' }),
   dateOfBirth: z.date({ required_error: 'Date of birth is required.' }),
+  gender: z.enum(['Male', 'Female'], { required_error: 'Gender is required.' }),
+  nationality: z.string().min(1, { message: 'Nationality is required.' }),
   nationalId: z.string().min(1, { message: 'National ID is required.' }),
   qualification: z.string().min(1, { message: 'Academic qualification is required.' }),
   jobType: z.enum(['Academic', 'Administrative', 'Technical', 'Laborer', 'Guard', 'Skilled Laborer', 'Engineer', 'Technician'], { required_error: 'Please select a job type.' }),
   address: z.string().optional(),
   email: z.string().email({ message: 'Please enter a valid email.' }),
   phoneNumber: z.string().optional(),
+  specialization: z.string().optional(),
   departmentId: z.string({ required_error: 'Please select a department.' }),
   jobTitleId: z.string({ required_error: 'Please select a job title.' }),
   hireDate: z.date({ required_error: 'A hire date is required.' }),
@@ -120,6 +123,7 @@ export function EditEmployeeForm({ employee, departments, jobTitles, salaryGrade
   }
 
   const salaryMethod = form.watch('salaryMethod');
+  const jobType = form.watch('jobType');
 
   const groupedSalaryGrades = React.useMemo(() => {
     const groups: { [key: number]: any[] } = {};
@@ -148,6 +152,19 @@ export function EditEmployeeForm({ employee, departments, jobTitles, salaryGrade
             <FormField control={form.control} name="middleName" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.middleName}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="thirdName" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.thirdName}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="nationalId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.nationalId}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="gender" render={({ field }) => (
+                <FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.gender}</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl><SelectTrigger><SelectValue placeholder={dict.employeeForm.selectGender} /></SelectTrigger></FormControl>
+                    <SelectContent>
+                        <SelectItem value="Male">{dict.employeeForm.genders.Male}</SelectItem>
+                        <SelectItem value="Female">{dict.employeeForm.genders.Female}</SelectItem>
+                    </SelectContent>
+                </Select>
+                <FormMessage />
+                </FormItem>
+            )}/>
+            <FormField control={form.control} name="nationality" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.nationality}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField
                 control={form.control}
                 name="dateOfBirth"
@@ -239,6 +256,9 @@ export function EditEmployeeForm({ employee, departments, jobTitles, salaryGrade
                 <FormField control={form.control} name="jobType" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.jobType}</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder={dict.employeeForm.selectJobType} /></SelectTrigger></FormControl><SelectContent>{jobTypes.map((type) => (<SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="departmentId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.department}</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder={dict.employeeForm.selectDepartment} /></SelectTrigger></FormControl><SelectContent>{departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="jobTitleId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.jobTitle}</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder={dict.employeeForm.selectJobTitle} /></SelectTrigger></FormControl><SelectContent>{jobTitles.map((job) => (<SelectItem key={job.id} value={job.id}>{job.title}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
+                {jobType === 'Academic' && (
+                    <FormField control={form.control} name="specialization" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.specialization}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                )}
                 <FormField
                     control={form.control}
                     name="hireDate"
@@ -271,7 +291,7 @@ export function EditEmployeeForm({ employee, departments, jobTitles, salaryGrade
                         const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
 
                         return (
-                            <FormItem className="flex flex-col col-span-2 sm:col-span-1">
+                            <FormItem className="flex flex-col col-span-2">
                                 <FormLabel>{dict.employeeForm.hireDate}</FormLabel>
                                 <div className="flex gap-2">
                                     <Select value={day} onValueChange={setDay}>

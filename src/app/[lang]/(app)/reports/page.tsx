@@ -21,16 +21,32 @@ import { ToWhomItMayConcernCertificate } from "@/components/certificates/ToWhomI
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
 import { useParams } from "next/navigation";
+import { Input } from "@/components/ui/input";
 
 export default function ReportsPage() {
     const params = useParams();
     const lang = params.lang as Locale;
     const dict = useDictionary();
     const firestore = useFirestore();
+
+    // State for Certificate Generation
     const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<string | null>(null);
     const [selectedCertificate, setSelectedCertificate] = React.useState<string | null>(null);
     const [isPreviewOpen, setIsPreviewOpen] = React.useState(false);
 
+    // State for Salary Report
+    const [salaryReportGroupBy, setSalaryReportGroupBy] = React.useState('department');
+
+    // State for Employee Report Filters
+    const [employeeFilters, setEmployeeFilters] = React.useState({
+      departmentId: 'all',
+      jobTypeId: 'all',
+      gender: 'all',
+    });
+    const [nationalityFilter, setNationalityFilter] = React.useState('');
+    const [specializationFilter, setSpecializationFilter] = React.useState('');
+
+    // Firebase Data Hooks
     const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
     const { data: employeesData, isLoading: employeesLoading } = useCollection<any>(employeesQuery);
 
@@ -51,34 +67,57 @@ export default function ReportsPage() {
 
     const isLoading = employeesLoading || departmentsLoading || salaryGradesLoading || jobTitlesLoading || attendancesLoading || settingsLoading;
 
+    // Memoized Reports Data
     const salaryReport = React.useMemo(() => {
-        if (!employeesData || !departmentsData || !salaryGradesData) {
-            return [];
-        }
+        if (!employeesData || !salaryGradesData) return [];
+        const getSalary = (emp: any) => {
+            if (emp.basicSalary && emp.basicSalary > 0) return emp.basicSalary;
+            const grade = salaryGradesData.find(g => g.id === emp.salaryGradeId);
+            return grade?.amount || 0;
+        };
 
-        return departmentsData.map(dept => {
-            const deptEmployees = employeesData.filter(emp => emp.departmentId === dept.id);
-            const employeeCount = deptEmployees.length;
+        if (salaryReportGroupBy === 'department') {
+            if (!departmentsData) return [];
+            return departmentsData.map(dept => {
+                const deptEmployees = employeesData.filter(emp => emp.departmentId === dept.id);
+                const employeeCount = deptEmployees.length;
+                const totalSalary = deptEmployees.reduce((acc, emp) => acc + getSalary(emp), 0);
+                return { id: dept.id, groupName: dept.name, totalSalary, employeeCount };
+            }).filter(r => r.employeeCount > 0);
+        } else { // 'jobType'
+            const jobTypeMap = new Map<string, { totalSalary: number; employeeCount: number }>();
+            const jobTypes = (dict.employeeForm.jobTypes as Record<string, string>);
             
-            const totalSalary = deptEmployees.reduce((acc, emp) => {
-                const grade = salaryGradesData.find(g => g.id === emp.salaryGradeId);
-                return acc + (grade?.amount || 0);
-            }, 0);
+            employeesData.forEach(emp => {
+                if (!emp.jobType) return;
+                const group = jobTypeMap.get(emp.jobType) || { totalSalary: 0, employeeCount: 0 };
+                group.totalSalary += getSalary(emp);
+                group.employeeCount += 1;
+                jobTypeMap.set(emp.jobType, group);
+            });
 
-            return {
-                department: dept.name,
-                totalSalary: totalSalary,
-                employeeCount: employeeCount
-            };
-        }).filter(r => r.employeeCount > 0);
-
-    }, [employeesData, departmentsData, salaryGradesData]);
+            return Array.from(jobTypeMap.entries()).map(([name, data]) => ({
+                id: name,
+                groupName: jobTypes[name as keyof typeof jobTypes] || name,
+                ...data
+            }));
+        }
+    }, [employeesData, departmentsData, salaryGradesData, salaryReportGroupBy, dict]);
     
     const employeeReport = React.useMemo(() => {
         if (!employeesData || !departmentsData || !jobTitlesData) {
             return [];
         }
-        return employeesData.map(emp => {
+        const filtered = employeesData.filter(emp => {
+            const departmentMatch = employeeFilters.departmentId === 'all' || emp.departmentId === employeeFilters.departmentId;
+            const jobTypeMatch = employeeFilters.jobTypeId === 'all' || emp.jobType === employeeFilters.jobTypeId;
+            const genderMatch = employeeFilters.gender === 'all' || emp.gender === employeeFilters.gender;
+            const nationalityMatch = !nationalityFilter || (emp.nationality && emp.nationality.toLowerCase().includes(nationalityFilter.toLowerCase()));
+            const specializationMatch = !specializationFilter || (emp.specialization && emp.specialization.toLowerCase().includes(specializationFilter.toLowerCase()));
+            return departmentMatch && jobTypeMatch && genderMatch && nationalityMatch && specializationMatch;
+        });
+
+        return filtered.map(emp => {
             const department = departmentsData.find(d => d.id === emp.departmentId);
             const jobTitle = jobTitlesData.find(j => j.id === emp.jobTitleId);
             return {
@@ -87,9 +126,10 @@ export default function ReportsPage() {
                 department: department?.name || 'N/A',
                 jobTitle: jobTitle?.title || 'N/A',
                 hireDate: emp.hireDate?.toDate ? format(emp.hireDate.toDate(), "PPP") : "N/A",
+                genderLabel: emp.gender ? dict.employeeForm.genders[emp.gender as keyof typeof dict.employeeForm.genders] : 'N/A',
             }
         });
-    }, [employeesData, departmentsData, jobTitlesData]);
+    }, [employeesData, departmentsData, jobTitlesData, employeeFilters, nationalityFilter, specializationFilter, dict]);
 
     const attendanceReport = React.useMemo(() => {
         if (!attendancesData || !employeesData) {
@@ -106,7 +146,7 @@ export default function ReportsPage() {
         }).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [attendancesData, employeesData]);
 
-     const fullEmployeeDetails = React.useMemo(() => {
+    const fullEmployeeDetails = React.useMemo(() => {
         if (!employeesData || !departmentsData || !jobTitlesData || !salaryGradesData) {
             return [];
         }
@@ -132,6 +172,7 @@ export default function ReportsPage() {
         { value: 'experience', label: dict.reports.certificates.types.experience },
         { value: 'to-whom-it-may-concern', label: dict.reports.certificates.types.toWhom },
     ];
+    const jobTypes = Object.entries(dict.employeeForm.jobTypes).map(([value, label]) => ({ value, label }));
 
     const renderCertificate = () => {
         if (!selectedEmployeeData || !selectedCertificate) return null;
@@ -150,10 +191,10 @@ export default function ReportsPage() {
     const createCsv = (headers: string[], data: string[][], filename: string) => {
         const csvContent = [
             headers.join(","),
-            ...data.map(row => row.map(field => `"${field.replace(/"/g, '""')}"`).join(","))
+            ...data.map(row => row.map(field => `"${String(field || '').replace(/"/g, '""')}"`).join(","))
         ].join("\n");
 
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([`\uFEFF${csvContent}`], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement("a");
         const url = URL.createObjectURL(blob);
         link.href = url;
@@ -165,14 +206,14 @@ export default function ReportsPage() {
 
     const handleDownloadSalaryReport = () => {
         if (salaryReport.length === 0) return;
-        const headers = [dict.reports.salaryReport.department, dict.reports.salaryReport.totalSalary, dict.reports.salaryReport.numEmployees];
-        const data = salaryReport.map(row => [row.department, row.totalSalary.toString(), row.employeeCount.toString()]);
-        createCsv(headers, data, 'department_salary_report.csv');
+        const headers = [salaryReportGroupBy === 'department' ? dict.reports.salaryReport.department : dict.reports.salaryReport.jobType, dict.reports.salaryReport.totalSalary, dict.reports.salaryReport.numEmployees];
+        const data = salaryReport.map(row => [row.groupName, row.totalSalary.toString(), row.employeeCount.toString()]);
+        createCsv(headers, data, 'salary_report.csv');
     };
 
     const handleDownloadEmployeeData = () => {
         if (employeeReport.length === 0) return;
-        const headers = ["ID", dict.common.name, dict.common.email, dict.reports.employeeReport.department, dict.reports.employeeReport.jobTitle, dict.reports.employeeReport.hireDate, dict.common.status];
+        const headers = ["ID", dict.common.name, dict.common.email, dict.reports.employeeReport.department, dict.reports.employeeReport.jobTitle, dict.reports.employeeReport.hireDate, dict.reports.employeeReport.gender, dict.reports.employeeReport.nationality, dict.reports.employeeReport.specialization, dict.common.status];
         const data = employeeReport.map(emp => [
             emp.id,
             emp.name,
@@ -180,6 +221,9 @@ export default function ReportsPage() {
             emp.department,
             emp.jobTitle,
             emp.hireDate,
+            emp.genderLabel,
+            emp.nationality,
+            emp.specialization,
             emp.status || 'Active'
         ]);
         createCsv(headers, data, 'employee_data_report.csv');
@@ -209,25 +253,35 @@ export default function ReportsPage() {
           </TabsList>
           <TabsContent value="salary">
             <Card>
-              <CardHeader className="flex flex-row items-center">
+              <CardHeader className="flex flex-row items-start">
                 <div className="grid gap-2">
                   <CardTitle>{dict.reports.salaryReport.title}</CardTitle>
-                  <CardDescription>
-                    {dict.reports.salaryReport.description}
-                  </CardDescription>
+                  <CardDescription>{dict.reports.salaryReport.description}</CardDescription>
                 </div>
-                <Button size="sm" className="ml-auto gap-1" onClick={handleDownloadSalaryReport}>
-                  <Download className="h-3.5 w-3.5" />
-                  <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                    {dict.common.download}
-                  </span>
-                </Button>
+                <div className="ml-auto flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">{dict.reports.salaryReport.groupBy}</span>
+                        <Select value={salaryReportGroupBy} onValueChange={setSalaryReportGroupBy}>
+                            <SelectTrigger className="w-[180px]">
+                                <SelectValue placeholder={dict.reports.salaryReport.groupBy} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="department">{dict.reports.salaryReport.byDepartment}</SelectItem>
+                                <SelectItem value="jobType">{dict.reports.salaryReport.byJobType}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <Button size="sm" className="gap-1" onClick={handleDownloadSalaryReport}>
+                        <Download className="h-3.5 w-3.5" />
+                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">{dict.common.download}</span>
+                    </Button>
+                </div>
               </CardHeader>
               <CardContent>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{dict.reports.salaryReport.department}</TableHead>
+                      <TableHead>{salaryReportGroupBy === 'department' ? dict.reports.salaryReport.department : dict.reports.salaryReport.jobType}</TableHead>
                       <TableHead>{dict.reports.salaryReport.totalSalary}</TableHead>
                       <TableHead>{dict.reports.salaryReport.numEmployees}</TableHead>
                     </TableRow>
@@ -243,8 +297,8 @@ export default function ReportsPage() {
                       ))
                     ) : salaryReport.length > 0 ? (
                       salaryReport.map((row) => (
-                        <TableRow key={row.department}>
-                          <TableCell className="font-medium">{row.department}</TableCell>
+                        <TableRow key={row.id}>
+                          <TableCell className="font-medium">{row.groupName}</TableCell>
                           <TableCell>{row.totalSalary.toLocaleString()}</TableCell>
                           <TableCell>{row.employeeCount}</TableCell>
                         </TableRow>
@@ -263,62 +317,103 @@ export default function ReportsPage() {
           </TabsContent>
           <TabsContent value="employee">
             <Card>
-              <CardHeader className="flex flex-row items-center">
-                <div className="grid gap-2">
-                  <CardTitle>{dict.reports.employeeReport.title}</CardTitle>
-                  <CardDescription>
-                    {dict.reports.employeeReport.description}
-                  </CardDescription>
-                </div>
-                <Button size="sm" className="ml-auto gap-1" onClick={handleDownloadEmployeeData}>
-                  <Download className="h-3.5 w-3.5" />
-                  <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                    {dict.reports.employeeReport.download}
-                  </span>
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>{dict.reports.employeeReport.name}</TableHead>
-                            <TableHead>{dict.reports.employeeReport.department}</TableHead>
-                            <TableHead>{dict.reports.employeeReport.jobTitle}</TableHead>
-                            <TableHead>{dict.reports.employeeReport.hireDate}</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {isLoading ? (
-                            [...Array(5)].map((_, i) => (
-                                <TableRow key={i}>
-                                    <TableCell><Skeleton className="h-4 w-40" /></TableCell>
-                                    <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                                    <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                                </TableRow>
-                            ))
-                        ) : employeeReport.length > 0 ? (
-                            employeeReport.map(emp => (
-                                <TableRow key={emp.id}>
-                                    <TableCell>
-                                        <div className="font-medium">{emp.name}</div>
-                                        <div className="text-sm text-muted-foreground">{emp.email}</div>
-                                    </TableCell>
-                                    <TableCell>{emp.department}</TableCell>
-                                    <TableCell>{emp.jobTitle}</TableCell>
-                                    <TableCell>{emp.hireDate}</TableCell>
-                                </TableRow>
-                            ))
-                        ) : (
+                <CardHeader>
+                    <div className="flex flex-row items-start">
+                        <div className="grid gap-2">
+                        <CardTitle>{dict.reports.employeeReport.title}</CardTitle>
+                        <CardDescription>
+                            {dict.reports.employeeReport.description}
+                        </CardDescription>
+                        </div>
+                        <Button size="sm" className="ml-auto gap-1" onClick={handleDownloadEmployeeData}>
+                            <Download className="h-3.5 w-3.5" />
+                            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                                {dict.reports.employeeReport.download}
+                            </span>
+                        </Button>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <Card className="mb-6">
+                        <CardHeader><CardTitle className="text-base">{dict.reports.filters.title}</CardTitle></CardHeader>
+                        <CardContent className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                             <Select value={employeeFilters.departmentId} onValueChange={(value) => setEmployeeFilters(f => ({ ...f, departmentId: value }))}>
+                                <SelectTrigger><SelectValue placeholder={dict.reports.filters.department} /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">{dict.reports.filters.allDepartments}</SelectItem>
+                                    {departmentsData?.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <Select value={employeeFilters.jobTypeId} onValueChange={(value) => setEmployeeFilters(f => ({ ...f, jobTypeId: value }))}>
+                                <SelectTrigger><SelectValue placeholder={dict.reports.filters.jobType} /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">{dict.reports.filters.allJobTypes}</SelectItem>
+                                    {jobTypes.map(jt => <SelectItem key={jt.value} value={jt.value}>{jt.label}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <Select value={employeeFilters.gender} onValueChange={(value) => setEmployeeFilters(f => ({ ...f, gender: value }))}>
+                                <SelectTrigger><SelectValue placeholder={dict.reports.filters.gender} /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">{dict.reports.filters.allGenders}</SelectItem>
+                                    <SelectItem value="Male">{dict.employeeForm.genders.Male}</SelectItem>
+                                    <SelectItem value="Female">{dict.employeeForm.genders.Female}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                             <Input placeholder={dict.reports.filters.nationality} value={nationalityFilter} onChange={e => setNationalityFilter(e.target.value)} />
+                             <Input placeholder={dict.reports.filters.specialization} value={specializationFilter} onChange={e => setSpecializationFilter(e.target.value)} />
+                        </CardContent>
+                    </Card>
+
+                    <Table>
+                        <TableHeader>
                             <TableRow>
-                                <TableCell colSpan={4} className="text-center">
-                                    {dict.reports.employeeReport.noEmployees}
-                                </TableCell>
+                                <TableHead>{dict.reports.employeeReport.name}</TableHead>
+                                <TableHead>{dict.reports.employeeReport.department}</TableHead>
+                                <TableHead>{dict.reports.employeeReport.jobTitle}</TableHead>
+                                <TableHead>{dict.reports.employeeReport.gender}</TableHead>
+                                <TableHead>{dict.reports.employeeReport.nationality}</TableHead>
+                                <TableHead>{dict.reports.employeeReport.specialization}</TableHead>
+                                <TableHead>{dict.reports.employeeReport.hireDate}</TableHead>
                             </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-              </CardContent>
+                        </TableHeader>
+                        <TableBody>
+                            {isLoading ? (
+                                [...Array(5)].map((_, i) => (
+                                    <TableRow key={i}>
+                                        <TableCell><Skeleton className="h-4 w-40" /></TableCell>
+                                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                        <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                                        <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                                        <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                                        <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                    </TableRow>
+                                ))
+                            ) : employeeReport.length > 0 ? (
+                                employeeReport.map(emp => (
+                                    <TableRow key={emp.id}>
+                                        <TableCell>
+                                            <div className="font-medium">{emp.name}</div>
+                                            <div className="text-sm text-muted-foreground">{emp.email}</div>
+                                        </TableCell>
+                                        <TableCell>{emp.department}</TableCell>
+                                        <TableCell>{emp.jobTitle}</TableCell>
+                                        <TableCell>{emp.genderLabel}</TableCell>
+                                        <TableCell>{emp.nationality}</TableCell>
+                                        <TableCell>{emp.specialization || '-'}</TableCell>
+                                        <TableCell>{emp.hireDate}</TableCell>
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={7} className="h-24 text-center">
+                                        {dict.reports.employeeReport.noEmployees}
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
             </Card>
           </TabsContent>
           <TabsContent value="attendance">

@@ -160,6 +160,14 @@ const dictionary = {
         "nationalId": "National ID",
         "dateOfBirth": "Date of Birth",
         "pickDate": "Pick a date",
+        "gender": "Gender",
+        "selectGender": "Select gender",
+        "genders": {
+            "Male": "Male",
+            "Female": "Female"
+        },
+        "nationality": "Nationality",
+        "specialization": "Specialization (for Academics)",
         "qualification": "Academic Qualification",
         "selectQualification": "Select a qualification",
         "qualifications": {
@@ -334,22 +342,40 @@ const dictionary = {
             "certificates": "Certificates"
         },
         "salaryReport": {
-            "title": "Department Salary Overview",
-            "description": "Summary of salary distribution across departments.",
+            "title": "Salary Overview",
+            "description": "Summary of salary distribution.",
+            "groupBy": "Group By",
+            "byDepartment": "Department",
+            "byJobType": "Job Type",
             "department": "Department",
+            "jobType": "Job Type",
             "totalSalary": "Total Salary (SDG)",
             "numEmployees": "No. of Employees",
             "noData": "No salary data to report."
         },
         "employeeReport": {
             "title": "Employee Data Report",
-            "description": "A complete list of all employees in the system.",
+            "description": "Filter and export a custom list of employees in the system.",
             "download": "Download Report",
             "name": "Name",
             "department": "Department",
             "jobTitle": "Job Title",
             "hireDate": "Hire Date",
-            "noEmployees": "No employees found."
+            "gender": "Gender",
+            "nationality": "Nationality",
+            "specialization": "Specialization",
+            "noEmployees": "No employees match the filter criteria."
+        },
+        "filters": {
+            "title": "Filter Options",
+            "department": "Filter by Department",
+            "jobType": "Filter by Job Type",
+            "gender": "Filter by Gender",
+            "nationality": "Filter by Nationality",
+            "specialization": "Filter by Specialization",
+            "allDepartments": "All Departments",
+            "allJobTypes": "All Job Types",
+            "allGenders": "All Genders"
         },
         "attendanceReport": {
             "title": "Attendance Report",
