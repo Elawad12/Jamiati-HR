@@ -9,24 +9,32 @@ import { collection, query, where, getDocs, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { Calendar as CalendarIcon } from "lucide-react";
-import { Calendar } from "@/components/ui/calendar";
-import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useDictionary, useLang } from "@/components/dictionary-provider";
-import { arSA, enUS } from 'date-fns/locale';
 
 export default function AttendancePage() {
   const lang = useLang();
   const dict = useDictionary();
-  const [date, setDate] = React.useState<Date>(new Date());
   const firestore = useFirestore();
   const { toast } = useToast();
-  const dateFnsLocale = lang === 'ar' ? arSA : enUS;
+
+  const today = new Date();
+  const [day, setDay] = React.useState<string>(String(today.getDate()));
+  const [month, setMonth] = React.useState<string>(String(today.getMonth() + 1));
+  const [year, setYear] = React.useState<string>(String(today.getFullYear()));
+  const [date, setDate] = React.useState<Date>(today);
+
+  React.useEffect(() => {
+    if (day && month && year) {
+        const newDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+        if (!isNaN(newDate.getTime()) && newDate.getTime() !== date.getTime()) {
+            setDate(newDate);
+        }
+    }
+  }, [day, month, year, date]);
 
   const formattedDate = date ? format(date, "yyyy-MM-dd") : null;
 
@@ -105,34 +113,28 @@ export default function AttendancePage() {
     });
   }, [employeesData, attendanceData]);
 
+  const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
+  const months = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: new Date(2000, i).toLocaleString(lang, { month: 'long' }) }));
+  const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
+
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
       <PageHeader title={dict.attendance.title}>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant={"outline"}
-              className={cn(
-                "w-[280px] justify-start text-left font-normal",
-                !date && "text-muted-foreground"
-              )}
-            >
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {date ? format(date, "PPP", { locale: dateFnsLocale }) : <span>{dict.employeeForm.pickDate}</span>}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0">
-            <Calendar
-              locale={dateFnsLocale}
-              mode="single"
-              selected={date}
-              onSelect={(d) => setDate(d || new Date())}
-              disabled={(d) => d > new Date()}
-              initialFocus
-            />
-          </PopoverContent>
-        </Popover>
+        <div className="flex gap-2">
+            <Select value={day} onValueChange={setDay}>
+                <SelectTrigger className="w-[100px]"><SelectValue placeholder={dict.common.day} /></SelectTrigger>
+                <SelectContent>{days.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={month} onValueChange={setMonth}>
+                <SelectTrigger className="w-[120px]"><SelectValue placeholder={dict.common.month} /></SelectTrigger>
+                <SelectContent>{months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={year} onValueChange={setYear}>
+                <SelectTrigger className="w-[110px]"><SelectValue placeholder={dict.common.year} /></SelectTrigger>
+                <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+            </Select>
+        </div>
       </PageHeader>
       <Card>
         <CardHeader>

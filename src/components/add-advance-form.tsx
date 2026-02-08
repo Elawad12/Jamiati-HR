@@ -8,18 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon } from 'lucide-react';
-import { Calendar } from '@/components/ui/calendar';
-import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
 import { useFirestore } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
 import { useDictionary, useLang } from './dictionary-provider';
-import { arSA, enUS } from 'date-fns/locale';
 
 const formSchema = z.object({
   employeeId: z.string({ required_error: 'Please select an employee.' }),
@@ -38,7 +32,6 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
   const { toast } = useToast();
   const dict = useDictionary();
   const lang = useLang();
-  const dateFnsLocale = lang === 'ar' ? arSA : enUS;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -107,40 +100,51 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
           )}
         />
         <FormField
-          control={form.control}
-          name="date"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>{dict.advances.form.date}</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button
-                      variant={'outline'}
-                      className={cn(
-                        'w-full pl-3 text-left font-normal',
-                        !field.value && 'text-muted-foreground'
-                      )}
-                    >
-                      {field.value ? format(field.value, 'PPP', { locale: dateFnsLocale }) : <span>{dict.employeeForm.pickDate}</span>}
-                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    locale={dateFnsLocale}
-                    mode="single"
-                    selected={field.value}
-                    onSelect={field.onChange}
-                    disabled={(date) => date > new Date()}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          )}
+            control={form.control}
+            name="date"
+            render={({ field }) => {
+                const dateValue = field.value ? new Date(field.value) : null;
+                const [day, setDay] = React.useState(dateValue ? String(dateValue.getDate()) : '');
+                const [month, setMonth] = React.useState(dateValue ? String(dateValue.getMonth() + 1) : '');
+                const [year, setYear] = React.useState(dateValue ? String(dateValue.getFullYear()) : '');
+
+                React.useEffect(() => {
+                    if (day && month && year) {
+                        const newDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+                        if (!isNaN(newDate.getTime()) && newDate.getTime() !== field.value?.getTime()) {
+                            field.onChange(newDate);
+                        }
+                    } else if (field.value) {
+                        field.onChange(undefined);
+                    }
+                }, [day, month, year, field]);
+                
+                const currentYear = new Date().getFullYear();
+                const years = Array.from({ length: 3 }, (_, i) => currentYear - i);
+                const months = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: new Date(2000, i).toLocaleString(lang, { month: 'long' }) }));
+                const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
+
+                return (
+                    <FormItem className="flex flex-col">
+                        <FormLabel>{dict.advances.form.date}</FormLabel>
+                        <div className="flex gap-2">
+                            <Select value={day} onValueChange={setDay}>
+                                <FormControl><SelectTrigger><SelectValue placeholder={dict.common.day} /></SelectTrigger></FormControl>
+                                <SelectContent>{days.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+                            </Select>
+                            <Select value={month} onValueChange={setMonth}>
+                                <FormControl><SelectTrigger><SelectValue placeholder={dict.common.month} /></SelectTrigger></FormControl>
+                                <SelectContent>{months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+                            </Select>
+                            <Select value={year} onValueChange={setYear}>
+                                <FormControl><SelectTrigger><SelectValue placeholder={dict.common.year} /></SelectTrigger></FormControl>
+                                <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+                            </Select>
+                        </div>
+                        <FormMessage />
+                    </FormItem>
+                )
+            }}
         />
         <FormField
           control={form.control}

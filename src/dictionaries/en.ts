@@ -30,7 +30,10 @@ const dictionary = {
         "actionCannotBeUndone": "This action cannot be undone.",
         "success": "Success",
         "error": "Error",
-        "all": "All"
+        "all": "All",
+        "day": "Day",
+        "month": "Month",
+        "year": "Year"
     },
     "nav": {
         "dashboard": "Dashboard",

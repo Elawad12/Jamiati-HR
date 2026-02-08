@@ -8,11 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon } from 'lucide-react';
-import { Calendar } from '@/components/ui/calendar';
-import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
 import { useFirestore } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection } from 'firebase/firestore';
@@ -22,7 +17,6 @@ import { Separator } from './ui/separator';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Label } from './ui/label';
 import { useDictionary, useLang } from './dictionary-provider';
-import { arSA, enUS } from 'date-fns/locale';
 
 const formSchema = z.object({
   firstName: z.string().min(1, { message: 'First name is required.' }),
@@ -71,7 +65,6 @@ export function AddEmployeeForm({ departments, jobTitles, salaryGrades, onSucces
   const { toast } = useToast();
   const dict = useDictionary();
   const lang = useLang();
-  const dateFnsLocale = lang === 'ar' ? arSA : enUS;
 
   const jobTypes = Object.entries(dict.employeeForm.jobTypes).map(([value, label]) => ({ value, label }));
   const qualifications = Object.keys(dict.employeeForm.qualifications).map((key) => ({
@@ -152,7 +145,52 @@ export function AddEmployeeForm({ departments, jobTitles, salaryGrades, onSucces
             <FormField control={form.control} name="middleName" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.middleName}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="thirdName" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.thirdName}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="nationalId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.nationalId}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="dateOfBirth" render={({ field }) => (<FormItem className="flex flex-col col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.dateOfBirth}</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'PPP', { locale: dateFnsLocale }) : <span>{dict.employeeForm.pickDate}</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar locale={dateFnsLocale} mode="single" selected={field.value} onSelect={field.onChange} captionLayout="dropdown-buttons" fromYear={1950} toYear={new Date().getFullYear() - 18} /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+             <FormField
+                control={form.control}
+                name="dateOfBirth"
+                render={({ field }) => {
+                    const dateValue = field.value ? new Date(field.value) : null;
+                    const [day, setDay] = React.useState(dateValue ? String(dateValue.getDate()) : '');
+                    const [month, setMonth] = React.useState(dateValue ? String(dateValue.getMonth() + 1) : '');
+                    const [year, setYear] = React.useState(dateValue ? String(dateValue.getFullYear()) : '');
+
+                    React.useEffect(() => {
+                        if (day && month && year) {
+                            const newDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+                            if (!isNaN(newDate.getTime()) && newDate.getTime() !== field.value?.getTime()) {
+                                field.onChange(newDate);
+                            }
+                        } else if (field.value) {
+                            field.onChange(undefined);
+                        }
+                    }, [day, month, year, field]);
+                    
+                    const years = Array.from({ length: 70 }, (_, i) => new Date().getFullYear() - 18 - i);
+                    const months = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: new Date(2000, i).toLocaleString(lang, { month: 'long' }) }));
+                    const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
+
+                    return (
+                        <FormItem className="flex flex-col col-span-2">
+                            <FormLabel>{dict.employeeForm.dateOfBirth}</FormLabel>
+                            <div className="flex gap-2">
+                                <Select value={day} onValueChange={setDay}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder={dict.common.day} /></SelectTrigger></FormControl>
+                                    <SelectContent>{days.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+                                </Select>
+                                <Select value={month} onValueChange={setMonth}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder={dict.common.month} /></SelectTrigger></FormControl>
+                                    <SelectContent>{months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+                                </Select>
+                                <Select value={year} onValueChange={setYear}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder={dict.common.year} /></SelectTrigger></FormControl>
+                                    <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+                                </Select>
+                            </div>
+                            <FormMessage />
+                        </FormItem>
+                    )
+                }}
+            />
             <FormField control={form.control} name="qualification" render={({ field }) => (
               <FormItem className="col-span-2">
                   <FormLabel>{dict.employeeForm.qualification}</FormLabel>
@@ -191,7 +229,52 @@ export function AddEmployeeForm({ departments, jobTitles, salaryGrades, onSucces
                 <FormField control={form.control} name="jobType" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.jobType}</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder={dict.employeeForm.selectJobType} /></SelectTrigger></FormControl><SelectContent>{jobTypes.map((type) => (<SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="departmentId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.department}</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder={dict.employeeForm.selectDepartment} /></SelectTrigger></FormControl><SelectContent>{departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="jobTitleId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.jobTitle}</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder={dict.employeeForm.selectJobTitle} /></SelectTrigger></FormControl><SelectContent>{jobTitles.map((job) => (<SelectItem key={job.id} value={job.id}>{job.title}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="hireDate" render={({ field }) => (<FormItem className="flex flex-col col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.hireDate}</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal',!field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'PPP', { locale: dateFnsLocale }) : <span>{dict.employeeForm.pickDate}</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar locale={dateFnsLocale} mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date('1900-01-01')} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+                <FormField
+                    control={form.control}
+                    name="hireDate"
+                    render={({ field }) => {
+                        const dateValue = field.value ? new Date(field.value) : null;
+                        const [day, setDay] = React.useState(dateValue ? String(dateValue.getDate()) : '');
+                        const [month, setMonth] = React.useState(dateValue ? String(dateValue.getMonth() + 1) : '');
+                        const [year, setYear] = React.useState(dateValue ? String(dateValue.getFullYear()) : '');
+
+                        React.useEffect(() => {
+                            if (day && month && year) {
+                                const newDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+                                if (!isNaN(newDate.getTime()) && newDate.getTime() !== field.value?.getTime()) {
+                                    field.onChange(newDate);
+                                }
+                            } else if (field.value) {
+                                field.onChange(undefined);
+                            }
+                        }, [day, month, year, field]);
+                        
+                        const years = Array.from({ length: 40 }, (_, i) => new Date().getFullYear() - i);
+                        const months = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: new Date(2000, i).toLocaleString(lang, { month: 'long' }) }));
+                        const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
+
+                        return (
+                            <FormItem className="flex flex-col col-span-2 sm:col-span-1">
+                                <FormLabel>{dict.employeeForm.hireDate}</FormLabel>
+                                <div className="flex gap-2">
+                                    <Select value={day} onValueChange={setDay}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder={dict.common.day} /></SelectTrigger></FormControl>
+                                        <SelectContent>{days.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                    <Select value={month} onValueChange={setMonth}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder={dict.common.month} /></SelectTrigger></FormControl>
+                                        <SelectContent>{months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                    <Select value={year} onValueChange={setYear}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder={dict.common.year} /></SelectTrigger></FormControl>
+                                        <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                </div>
+                                <FormMessage />
+                            </FormItem>
+                        )
+                    }}
+                />
                 
                 <FormField control={form.control} name="salaryMethod" render={({ field }) => (
                     <FormItem className="col-span-2 space-y-3">

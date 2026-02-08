@@ -30,7 +30,10 @@ const dictionary = {
         "actionCannotBeUndone": "لا يمكن التراجع عن هذا الإجراء.",
         "success": "نجاح",
         "error": "خطأ",
-        "all": "الكل"
+        "all": "الكل",
+        "day": "اليوم",
+        "month": "الشهر",
+        "year": "السنة"
     },
     "nav": {
         "dashboard": "لوحة التحكم",
