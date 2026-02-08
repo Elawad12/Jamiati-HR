@@ -48,6 +48,23 @@ const dictionary = {
         "archive": "Digital Archive",
         "procurement": "Procurement & Stores"
     },
+    "archive": {
+        "addTitle": "Add New Correspondence",
+        "addDescription": "Fill in the details for the new archive item.",
+        "form": {
+            "subject": "Subject",
+            "referenceNumber": "Reference Number",
+            "date": "Date",
+            "type": "Type",
+            "selectType": "Select type",
+            "incoming": "Incoming",
+            "outgoing": "Outgoing",
+            "attachment": "Attachment",
+            "notes": "Notes (Optional)",
+            "save": "Save Correspondence",
+            "submitSuccess": "Correspondence added successfully (Placeholder)."
+        }
+    },
     "login": {
         "title": "Jamiati",
         "description": "Enter your email below to login to your account",

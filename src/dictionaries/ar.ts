@@ -48,6 +48,23 @@ const dictionary = {
         "archive": "أرشيف المكاتبات",
         "procurement": "المشتريات والمخازن"
     },
+    "archive": {
+        "addTitle": "إضافة مكاتبة جديدة",
+        "addDescription": "املأ تفاصيل المكاتبة الجديدة.",
+        "form": {
+            "subject": "الموضوع",
+            "referenceNumber": "الرقم المرجعي",
+            "date": "التاريخ",
+            "type": "النوع",
+            "selectType": "اختر النوع",
+            "incoming": "وارد",
+            "outgoing": "صادر",
+            "attachment": "المرفق",
+            "notes": "ملاحظات (اختياري)",
+            "save": "حفظ المكاتبة",
+            "submitSuccess": "تمت إضافة المكاتبة بنجاح (مؤقت)."
+        }
+    },
     "login": {
         "title": "جامعتي",
         "description": "أدخل بريدك الإلكتروني أدناه لتسجيل الدخول إلى حسابك",
