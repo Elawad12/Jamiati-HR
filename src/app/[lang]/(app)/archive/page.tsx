@@ -1,11 +1,12 @@
 "use client";
 
-import { useDictionary } from "@/components/dictionary-provider";
+import { useDictionary, useLang } from "@/components/dictionary-provider";
 import { FileText } from "lucide-react";
 import React from "react";
 
 const ArchiveModule = () => {
   const dict = useDictionary();
+  const lang = useLang();
   return (
     <div className="animate-in slide-in-from-bottom-12 duration-500">
       <div className="flex justify-between items-center mb-10">
