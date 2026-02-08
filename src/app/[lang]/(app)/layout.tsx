@@ -83,7 +83,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
 
   return (
-    <div className={`flex h-screen bg-slate-100 ${lang === 'ar' ? 'flex-row-reverse' : ''}`}>
+    <div className={cn("flex h-screen bg-slate-100", lang === 'ar' && "flex-row-reverse")}>
       
       <aside className="w-72 bg-slate-900 text-white flex-col shadow-2xl z-50 hidden md:flex">
         <div className={cn("p-8 border-b border-slate-800 flex items-center gap-4", lang === 'ar' && "flex-row-reverse")}>
@@ -103,7 +103,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               href={mod.href}
               className={cn(
                 "w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 group",
-                lang === 'ar' && "flex-row-reverse",
+                lang === 'ar' && "flex-row-reverse text-right",
                 activeModuleId === mod.id 
                 ? 'bg-primary shadow-xl shadow-primary/20 text-white' 
                 : 'text-slate-400 hover:bg-slate-800 hover:text-white'
@@ -141,7 +141,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 placeholder={dict.common.search}
                 className={cn(
                   "w-full md:w-[480px] bg-slate-100 border-none rounded-2xl py-3.5 focus:ring-2 focus:ring-primary focus:bg-white transition-all outline-none text-sm",
-                  lang === 'ar' ? 'pr-12 pl-6' : 'pl-12 pr-6'
+                  lang === 'ar' ? 'pr-12 pl-6 text-right' : 'pl-12 pr-6'
                 )}
               />
             </div>
@@ -160,8 +160,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             {user && (
                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <div className={cn("flex items-center gap-4 cursor-pointer", lang === 'ar' ? 'pr-2 flex-row-reverse' : 'pl-2')}>
-                    <div className={cn(lang === 'ar' ? 'text-left' : 'text-right')}>
+                  <div className={cn("flex items-center gap-4 cursor-pointer", lang === 'ar' && 'flex-row-reverse')}>
+                    <div className="text-right">
                       <p className="text-sm font-black text-slate-900 leading-none">{user.email}</p>
                       <p className="text-[10px] text-primary font-bold mt-1 tracking-widest uppercase">{dict.sidebar.administrator}</p>
                     </div>
@@ -174,12 +174,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   </div>
                  </DropdownMenuTrigger>
                  <DropdownMenuContent align={lang === 'ar' ? 'start' : 'end'}>
-                    <DropdownMenuItem onClick={() => router.push(`/${lang}/change-password`)}>
-                      <KeyRound className={cn("h-4 w-4", lang === 'ar' ? 'ml-2' : 'mr-2')} />
+                    <DropdownMenuItem onClick={() => router.push(`/${lang}/change-password`)} className={cn(lang === 'ar' && "flex-row-reverse justify-end")}>
+                      <KeyRound />
                       <span>{dict.sidebar.changePassword}</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleLogout}>
-                      <LogOut className={cn("h-4 w-4", lang === 'ar' ? 'ml-2' : 'mr-2')} />
+                    <DropdownMenuItem onClick={handleLogout} className={cn(lang === 'ar' && "flex-row-reverse justify-end")}>
+                      <LogOut />
                       <span>{dict.common.logout}</span>
                     </DropdownMenuItem>
                  </DropdownMenuContent>
