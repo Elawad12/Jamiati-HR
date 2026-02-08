@@ -200,6 +200,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="flex-1 overflow-y-auto p-4 md:p-12 custom-scrollbar">
             {children}
         </div>
+        
+        <footer className="p-4 text-center text-xs text-slate-500 border-t border-slate-200 bg-white">
+          {lang === 'ar' 
+              ? 'حقوق الملكية الفكرية © 2026 المهندس عليش العوض. جميع الحقوق محفوظة.' 
+              : 'Intellectual Property © 2026 Engineer Alish Alawad. All rights reserved.'
+          }
+        </footer>
       </main>
     </div>
   );
