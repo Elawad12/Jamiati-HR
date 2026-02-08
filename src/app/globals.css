@@ -4,14 +4,14 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 224 71.4% 4.1%;
+    --background: 210 20% 98%;
+    --foreground: 222.2 47.4% 11.2%;
     --card: 0 0% 100%;
-    --card-foreground: 224 71.4% 4.1%;
+    --card-foreground: 222.2 47.4% 11.2%;
     --popover: 0 0% 100%;
-    --popover-foreground: 224 71.4% 4.1%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --primary: 173 80% 40%;
+    --primary-foreground: 173 80% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
@@ -22,16 +22,16 @@
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --ring: 173 80% 40%;
     --radius: 0.5rem;
     
-    --chart-1: 221 63% 32%;
-    --chart-2: 155 58% 52%;
-    --chart-3: 210 40% 56.1%;
-    --chart-4: 25 84% 60%;
-    --chart-5: 280 75% 60%;
+    --chart-1: 173 70% 40%;
+    --chart-2: 217 81% 58%;
+    --chart-3: 190 81% 48%;
+    --chart-4: 45 93% 55%;
+    --chart-5: 350 83% 66%;
 
-    --sidebar-background: 222.2 47.4% 11.2%;
+    --sidebar-background: 224 71.4% 4.1%;
     --sidebar-foreground: 210 40% 98%;
     --sidebar-primary: 210 40% 98%;
     --sidebar-primary-foreground: 222.2 47.4% 11.2%;
@@ -48,8 +48,8 @@
     --card-foreground: 210 40% 98%;
     --popover: 224 71.4% 4.1%;
     --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 173 75% 45%;
+    --primary-foreground: 173 80% 98%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 17.5%;
@@ -60,15 +60,15 @@
     --destructive-foreground: 210 40% 98%;
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 217.2 91.2% 59.8%;
+    --ring: 173 75% 45%;
 
-    --chart-1: 210 40% 98%;
-    --chart-2: 155 58% 52%;
-    --chart-3: 210 40% 56.1%;
-    --chart-4: 25 84% 60%;
-    --chart-5: 280 75% 60%;
+    --chart-1: 173 70% 50%;
+    --chart-2: 217 81% 65%;
+    --chart-3: 190 81% 55%;
+    --chart-4: 45 93% 60%;
+    --chart-5: 350 83% 70%;
 
-    --sidebar-background: 222.2 84% 4.9%;
+    --sidebar-background: 224 71.4% 4.1%;
     --sidebar-foreground: 210 40% 98%;
     --sidebar-primary: 210 40% 98%;
     --sidebar-primary-foreground: 222.2 47.4% 11.2%;
