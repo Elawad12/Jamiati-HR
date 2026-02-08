@@ -36,18 +36,20 @@ const dictionary = {
         "year": "السنة"
     },
     "nav": {
-        "dashboard": "لوحة التحكم",
-        "employees": "الموظفين",
-        "attendance": "الحاضر",
+        "dashboard": "الرئيسية",
+        "employees": "شؤون الأفراد",
+        "attendance": "الحضور",
         "userManagement": "إدارة المستخدمين",
-        "payroll": "الرواتب",
+        "payroll": "المرتبات والأجور",
         "advances": "السلفيات",
         "reports": "التقارير",
-        "settings": "الإعدادات",
-        "changePassword": "تغيير كلمة المرور"
+        "settings": "الإعدادات والأمن",
+        "changePassword": "تغيير كلمة المرور",
+        "archive": "أرشيف المكاتبات",
+        "procurement": "المشتريات والمخازن"
     },
     "login": {
-        "title": "جامعتي للموارد البشرية",
+        "title": "جامعتي",
         "description": "أدخل بريدك الإلكتروني أدناه لتسجيل الدخول إلى حسابك",
         "forgotPassword": "هل نسيت كلمة المرور؟",
         "login": "تسجيل الدخول"
@@ -65,13 +67,15 @@ const dictionary = {
         "active": "نشط",
         "inactive": "غير نشط",
         "departments": "الأقسام",
-        "totalPayrollLatest": "إجمالي الرواتب (الأحدث)",
+        "totalPayrollLatest": "ميزانية المرتبات",
         "newHires": "الموظفون الجدد",
         "newHiresInYear": "موظفون جدد في {year}",
         "employeesByDepartment": "الموظفون حسب القسم",
         "salaryTrend": "اتجاه الرواتب ({year})",
         "employeesChartLabel": "الموظفين",
-        "salaryChartLabel": "الراتب"
+        "salaryChartLabel": "الراتب",
+        "archivedFiles": "مكاتبات الأرشيف",
+        "purchaseOrders": "طلبات المشتريات"
     },
     "employees": {
         "title": "الموظفين",
@@ -127,7 +131,7 @@ const dictionary = {
         "tabs": {
             "details": "التفاصيل",
             "advances": "السلفيات",
-            "attendance": "الحاضر"
+            "attendance": "الحضور"
         },
         "details": {
             "nationalId": "الرقم الوطني",

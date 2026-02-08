@@ -37,17 +37,19 @@ const dictionary = {
     },
     "nav": {
         "dashboard": "Dashboard",
-        "employees": "Employees",
+        "employees": "Staff Affairs",
         "attendance": "Attendance",
         "userManagement": "User Management",
         "payroll": "Payroll",
         "advances": "Advances",
         "reports": "Reports",
-        "settings": "Settings",
-        "changePassword": "Change Password"
+        "settings": "Settings & Security",
+        "changePassword": "Change Password",
+        "archive": "Digital Archive",
+        "procurement": "Procurement & Stores"
     },
     "login": {
-        "title": "Jamiati HR",
+        "title": "Jamiati",
         "description": "Enter your email below to login to your account",
         "forgotPassword": "Forgot your password?",
         "login": "Login"
@@ -65,13 +67,15 @@ const dictionary = {
         "active": "Active",
         "inactive": "Inactive",
         "departments": "Departments",
-        "totalPayrollLatest": "Total Payroll (Latest)",
+        "totalPayrollLatest": "Payroll Budget",
         "newHires": "New Hires",
         "newHiresInYear": "New hires in {year}",
         "employeesByDepartment": "Employees by Department",
         "salaryTrend": "Salary Trend ({year})",
         "employeesChartLabel": "Employees",
-        "salaryChartLabel": "Salary"
+        "salaryChartLabel": "Salary",
+        "archivedFiles": "Archived Files",
+        "purchaseOrders": "Purchase Orders"
     },
     "employees": {
         "title": "Employees",

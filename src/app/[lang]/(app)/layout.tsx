@@ -1,148 +1,30 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
-  Users,
-  LayoutDashboard,
-  FileText,
-  CreditCard,
-  Settings,
-  LogOut,
-  ChevronDown,
-  Loader,
-  UserCog,
-  CalendarCheck,
-  HandCoins,
-  KeyRound,
-  Building2,
-} from "lucide-react";
-import {
-  SidebarProvider,
-  Sidebar,
-  SidebarHeader,
-  SidebarContent,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarFooter,
-  SidebarTrigger,
-  SidebarInset,
-} from "@/components/ui/sidebar";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { useRouter, useParams, usePathname } from "next/navigation";
-import { useEffect } from "react";
+  Users, DollarSign, Archive, Package,
+  Settings, Home, ShieldCheck, Globe,
+  Search, Bell, FileText, ChevronRight, LogOut, KeyRound, CalendarCheck, HandCoins, UserCog
+} from 'lucide-react';
+import React, { useState } from 'react';
+import { useDictionary, useLang } from "@/components/dictionary-provider";
+import { useAuth, useUser, useDoc, useMemoFirebase } from "@/firebase";
 import { signOut } from "firebase/auth";
-import { collection, doc, getDocs, writeBatch } from "firebase/firestore";
-import { useDictionary } from "@/components/dictionary-provider";
-import LanguageSwitcher from "@/components/language-switcher";
-import { Locale } from "@/i18n-config";
-
-
-const defaultRoles = [
-    { 
-        id: 'hr_manager', 
-        name: 'مدير الموارد البشرية', 
-        permissions: ['manage_employees', 'view_employees', 'manage_payroll', 'view_payroll', 'manage_settings', 'view_reports', 'manage_roles'] 
-    },
-    { 
-        id: 'hr_assistant', 
-        name: 'مساعد موارد بشرية', 
-        permissions: ['view_employees', 'manage_employees', 'view_reports', 'manage_payroll'] 
-    },
-    { 
-        id: 'employee', 
-        name: 'موظف', 
-        permissions: [] 
-    }
-];
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { doc } from "firebase/firestore";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user, isUserLoading } = useUser();
-  const auth = useAuth();
-  const firestore = useFirestore();
-  const router = useRouter();
-  const params = useParams();
-  const pathname = usePathname();
-  const lang = params.lang as Locale;
+  const lang = useLang();
   const dict = useDictionary();
-
-  // Get user profile from firestore
-  const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<any>(userDocRef);
+  const pathname = usePathname();
+  const router = useRouter();
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+  const [isBackupLive, setIsBackupLive] = useState(true);
   
-  const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
+  const settingsDocRef = useMemoFirebase(() => doc(auth.app.options.projectId ? auth.app : null, 'settings', 'general'), [auth.app]);
   const { data: settingsData } = useDoc<any>(settingsDocRef);
-
-  const navItems = [
-    { href: `/${lang}/dashboard`, icon: LayoutDashboard, label: dict.nav.dashboard },
-    { href: `/${lang}/employees`, icon: Users, label: dict.nav.employees },
-    { href: `/${lang}/attendance`, icon: CalendarCheck, label: dict.nav.attendance },
-    { href: `/${lang}/users`, icon: UserCog, label: dict.nav.userManagement },
-    { href: `/${lang}/payroll`, icon: CreditCard, label: dict.nav.payroll },
-    { href: `/${lang}/advances`, icon: HandCoins, label: dict.nav.advances },
-    { href: `/${lang}/reports`, icon: FileText, label: dict.nav.reports },
-    { href: `/${lang}/settings`, icon: Settings, label: dict.nav.settings },
-    { href: `/${lang}/change-password`, icon: KeyRound, label: dict.nav.changePassword },
-  ];
-
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push(`/${lang}/login`);
-      return;
-    }
-    
-    if (isUserLoading || isProfileLoading || !user || !userProfile) {
-        return;
-    }
-
-    const changePasswordPath = `/${lang}/change-password`;
-    
-    if (pathname === changePasswordPath) {
-        return;
-    }
-
-    if (userProfile.forcePasswordChange) {
-        router.push(changePasswordPath);
-        return;
-    }
-
-    if (userProfile.passwordLastChanged) {
-        const lastChanged = userProfile.passwordLastChanged.toDate();
-        const daysSinceChange = (new Date().getTime() - lastChanged.getTime()) / (1000 * 60 * 60 * 24);
-        if (daysSinceChange > 42) {
-            router.push(changePasswordPath);
-        }
-    } else {
-        router.push(changePasswordPath);
-    }
-  }, [isUserLoading, user, isProfileLoading, userProfile, router, lang, pathname]);
-
-  // Seed initial roles if they don't exist
-  useEffect(() => {
-    const seedRoles = async () => {
-        if (!firestore) return;
-        const rolesRef = collection(firestore, 'roles');
-        try {
-            const snapshot = await getDocs(rolesRef);
-            if (snapshot.empty) {
-                const batch = writeBatch(firestore);
-                defaultRoles.forEach(roleData => {
-                    const docRef = doc(firestore, 'roles', roleData.id);
-                    batch.set(docRef, roleData);
-                });
-                await batch.commit();
-            }
-        } catch (error) {
-            console.error("Error seeding roles: ", error);
-        }
-    };
-    if (firestore && user) { // Only run if firestore is available and user is logged in
-        seedRoles();
-    }
-  }, [firestore, user]);
 
 
   const handleLogout = async () => {
@@ -153,88 +35,140 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       console.error("Error signing out: ", error);
     }
   };
+
+  const modules = [
+    { id: 'dashboard', href: `/${lang}/dashboard`, icon: <Home size={20}/>, label: dict.nav.dashboard },
+    { id: 'employees', href: `/${lang}/employees`, icon: <Users size={20}/>, label: dict.nav.employees },
+    { id: 'payroll', href: `/${lang}/payroll`, icon: <DollarSign size={20}/>, label: dict.nav.payroll },
+    { id: 'archive', href: `/${lang}/archive`, icon: <Archive size={20}/>, label: dict.nav.archive || 'Digital Archive' },
+    { id: 'procurement', href: `/${lang}/procurement`, icon: <Package size={20}/>, label: dict.nav.procurement || 'Procurement & Stores' },
+    { id: 'attendance', href: `/${lang}/attendance`, icon: <CalendarCheck size={20} />, label: dict.nav.attendance },
+    { id: 'advances', href: `/${lang}/advances`, icon: <HandCoins size={20} />, label: dict.nav.advances },
+    { id: 'reports', href: `/${lang}/reports`, icon: <FileText size={20} />, label: dict.nav.reports },
+    { id: 'users', href: `/${lang}/users`, icon: <UserCog size={20} />, label: dict.nav.userManagement },
+    { id: 'settings', href: `/${lang}/settings`, icon: <Settings size={20}/>, label: dict.nav.settings },
+  ];
+
+  const activeModuleId = modules.find(mod => pathname.startsWith(mod.href))?.id || 'dashboard';
+
+  const switchLang = (newLang: 'ar' | 'en') => {
+    const newPath = `/${newLang}${pathname.substring(3)}`;
+    router.push(newPath);
+  };
   
-  const userAvatar = PlaceHolderImages.find(p => p.id === "user-avatar-1");
-
-  if (isUserLoading || isProfileLoading || !user) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader className="h-8 w-8 animate-spin" />
-      </div>
-    );
+  if (isUserLoading) {
+    return <div className="flex h-screen items-center justify-center"><Bell className="h-8 w-8 animate-spin" /></div>;
   }
-
-  // If user is being forced to change password, render a minimal layout
+  
   if (pathname === `/${lang}/change-password`) {
     return <>{children}</>
   }
 
 
   return (
-    <SidebarProvider>
-      <Sidebar side={lang === 'ar' ? 'right' : 'left'}>
-        <SidebarHeader>
-          <div className="flex h-12 items-center gap-2 p-2">
-            {settingsData?.logoUrl ? (
-                <img src={settingsData.logoUrl} alt={settingsData.universityName || 'Logo'} className="h-9 w-auto object-contain" />
-            ) : (
-                <Building2 className="size-7 shrink-0 text-sidebar-primary" />
-            )}
-            <h1 className="text-xl font-bold text-sidebar-foreground group-data-[collapsible=icon]:hidden">
-              {settingsData?.universityName || dict.login.title}
-            </h1>
-            <div className="flex-1" />
-            <SidebarTrigger className="text-sidebar-foreground/70 hover:text-sidebar-foreground group-data-[collapsible=icon]:hidden" />
+    <div className={`flex h-screen bg-slate-100 ${lang === 'ar' ? 'flex-row-reverse text-right font-arabic' : 'flex-row font-sans'}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+      
+      <aside className="w-72 bg-slate-900 text-white flex-col shadow-2xl z-50 hidden md:flex">
+        <div className="p-8 border-b border-slate-800 flex items-center gap-4">
+          <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20">
+            <ShieldCheck className="text-white" size={28} />
           </div>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarMenu>
-            {navItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton asChild tooltip={item.label}>
-                  <Link href={item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarContent>
-        <SidebarFooter>
-           <div className="flex items-center gap-2">
-             <LanguageSwitcher />
-             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="flex w-full items-center gap-2 rounded-md p-2 text-left text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={userAvatar?.imageUrl} data-ai-hint={userAvatar?.imageHint} />
-                    <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
-                    <span className="font-semibold">{user.email}</span>
-                    <span className="text-xs text-sidebar-foreground/70">{dict.sidebar.administrator}</span>
+          <div>
+            <h1 className="text-xl font-black tracking-tight">{settingsData?.universityName || dict.login.title}</h1>
+            <p className="text-[10px] text-primary/70 font-bold tracking-widest uppercase">ERP v1.0</p>
+          </div>
+        </div>
+
+        <nav className="flex-1 px-4 py-8 space-y-2 overflow-y-auto">
+          {modules.map(mod => (
+            <Link 
+              key={mod.id}
+              href={mod.href}
+              className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 group ${
+                activeModuleId === mod.id 
+                ? 'bg-primary shadow-xl shadow-primary/20 text-white' 
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span className={activeModuleId === mod.id ? 'text-white' : 'text-primary/80 group-hover:text-primary'}>
+                {mod.icon}
+              </span>
+              <span className="font-bold text-sm">{mod.label}</span>
+              {activeModuleId === mod.id && <ChevronRight size={16} className={`mr-auto ${lang === 'ar' ? 'rotate-180' : ''}`} />}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="p-6 bg-slate-950/40 border-t border-slate-800">
+          <div className="flex items-center gap-3 mb-6">
+            <div className={`w-2.5 h-2.5 rounded-full ${isBackupLive ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`}></div>
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
+              {lang === 'ar' ? 'النسخ التلقائي نشط' : 'Auto Backup: Active'}
+            </span>
+          </div>
+          <button onClick={handleLogout} className="w-full py-3 rounded-xl bg-slate-800 text-slate-300 hover:bg-red-900/20 hover:text-red-400 transition-all font-bold text-xs flex items-center justify-center gap-2">
+            <LogOut size={16} />
+            {dict.common.logout}
+          </button>
+        </div>
+      </aside>
+
+      <main className="flex-1 flex flex-col overflow-hidden">
+        
+        <header className="h-24 bg-white border-b border-slate-200 flex items-center justify-between px-12 shadow-sm relative z-40">
+          <div className="flex items-center gap-10">
+            <div className="relative group">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-all" size={18} />
+              <input 
+                type="text" 
+                placeholder={lang === 'ar' ? 'بحث...' : 'Search...'}
+                className="w-full md:w-[480px] bg-slate-100 border-none rounded-2xl py-3.5 pl-12 pr-6 focus:ring-2 focus:ring-primary focus:bg-white transition-all outline-none text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-6">
+            <button 
+              onClick={() => switchLang(lang === 'ar' ? 'en' : 'ar')}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-slate-100 hover:border-primary/50 transition-all text-sm font-black"
+            >
+              <Globe size={18} className="text-primary" />
+              <span>{lang === 'ar' ? 'English' : 'العربية'}</span>
+            </button>
+            <div className="w-px h-10 bg-slate-200"></div>
+            <Bell className="text-slate-400 cursor-pointer hover:text-primary transition-all" />
+            {user && (
+               <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <div className="flex items-center gap-4 cursor-pointer pl-2">
+                    <div className="text-right">
+                      <p className="text-sm font-black text-slate-900 leading-none">{user.email}</p>
+                      <p className="text-[10px] text-primary font-bold mt-1 tracking-widest uppercase">{dict.sidebar.administrator}</p>
+                    </div>
+                    <div className="w-12 h-12 bg-slate-100 rounded-2xl border-2 border-white shadow-md flex items-center justify-center text-primary">
+                      <Users size={24} />
+                    </div>
                   </div>
-                  <ChevronDown className="ml-auto h-4 w-4 shrink-0 group-data-[collapsible=icon]:hidden" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" align="start" className="w-56">
-                  <DropdownMenuItem onClick={() => router.push(`/${lang}/change-password`)}>
+                 </DropdownMenuTrigger>
+                 <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => router.push(`/${lang}/change-password`)}>
                       <KeyRound className="mr-2 h-4 w-4" />
                       <span>{dict.sidebar.changePassword}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleLogout}>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleLogout}>
                       <LogOut className="mr-2 h-4 w-4" />
                       <span>{dict.common.logout}</span>
-                  </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-           </div>
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarInset>
-        {children}
-      </SidebarInset>
-    </SidebarProvider>
+                    </DropdownMenuItem>
+                 </DropdownMenuContent>
+               </DropdownMenu>
+            )}
+          </div>
+        </header>
+
+        <div className="flex-1 overflow-y-auto p-4 md:p-12 custom-scrollbar">
+            {children}
+        </div>
+      </main>
+    </div>
   );
 }

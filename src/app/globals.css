@@ -4,78 +4,72 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 222.2 47.4% 11.2%;
+    --background: 220 13% 97%; /* slate-100 */
+    --foreground: 222.2 47.4% 11.2%; /* slate-900 */
     --card: 0 0% 100%;
     --card-foreground: 222.2 47.4% 11.2%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 47.4% 11.2%;
-    --primary: 173 80% 40%;
-    --primary-foreground: 173 80% 98%;
-    --secondary: 210 40% 96.1%;
+    --primary: 158 81% 42%; /* emerald-600 */
+    --primary-foreground: 158 81% 98%;
+    --secondary: 220 13% 91%; /* slate-200 */
     --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
+    --muted: 220 13% 91%; /* slate-200 */
+    --muted-foreground: 220 9% 46%; /* slate-500 */
+    --accent: 220 13% 91%; /* slate-200 */
     --accent-foreground: 222.2 47.4% 11.2%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 173 80% 40%;
-    --radius: 0.5rem;
+    --border: 220 13% 89%; /* slate-300 */
+    --input: 220 13% 91%; /* slate-200 */
+    --ring: 158 81% 42%; /* emerald-600 */
+    --radius: 1.5rem;
     
-    --chart-1: 173 70% 40%;
+    --chart-1: 158 81% 42%;
     --chart-2: 217 81% 58%;
-    --chart-3: 190 81% 48%;
-    --chart-4: 45 93% 55%;
+    --chart-3: 282 81% 58%;
+    --chart-4: 38 93% 55%;
     --chart-5: 350 83% 66%;
 
-    --sidebar-background: 224 71.4% 4.1%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 210 40% 98%;
-    --sidebar-primary-foreground: 222.2 47.4% 11.2%;
-    --sidebar-accent: 217.2 32.6% 17.5%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217.2 32.6% 17.5%;
-    --sidebar-ring: 210 40% 98%;
+    --sidebar-background: 222 47% 11%; /* slate-900 */
+    --sidebar-foreground: 220 14% 71%; /* slate-400 */
+    --sidebar-primary: 158 81% 42%; /* emerald-600 */
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 223 47% 18%; /* slate-800 */
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 223 47% 18%; /* slate-800 */
+    --sidebar-ring: 158 81% 42%;
   }
  
   .dark {
-    --background: 224 71.4% 4.1%;
+    --background: 222 47% 11%; /* slate-900 */
     --foreground: 210 40% 98%;
-    --card: 224 71.4% 4.1%;
+    --card: 223 47% 18%; /* slate-800 */
     --card-foreground: 210 40% 98%;
-    --popover: 224 71.4% 4.1%;
+    --popover: 222 47% 11%;
     --popover-foreground: 210 40% 98%;
-    --primary: 173 75% 45%;
-    --primary-foreground: 173 80% 98%;
-    --secondary: 217.2 32.6% 17.5%;
+    --primary: 158 70% 50%; /* emerald-500 */
+    --primary-foreground: 158 81% 98%;
+    --secondary: 223 47% 18%; /* slate-800 */
     --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
+    --muted: 223 47% 18%;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
+    --accent: 223 47% 18%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 173 75% 45%;
+    --border: 223 47% 18%; /* slate-800 */
+    --input: 223 47% 18%;
+    --ring: 158 70% 50%;
 
-    --chart-1: 173 70% 50%;
-    --chart-2: 217 81% 65%;
-    --chart-3: 190 81% 55%;
-    --chart-4: 45 93% 60%;
-    --chart-5: 350 83% 70%;
-
-    --sidebar-background: 224 71.4% 4.1%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 210 40% 98%;
-    --sidebar-primary-foreground: 222.2 47.4% 11.2%;
-    --sidebar-accent: 217.2 32.6% 17.5%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217.2 32.6% 17.5%;
-    --sidebar-ring: 210 40% 98%;
+    --sidebar-background: 222 47% 11%;
+    --sidebar-foreground: 220 14% 71%;
+    --sidebar-primary: 158 70% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 223 47% 18%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 223 47% 18%;
+    --sidebar-ring: 158 70% 50%;
   }
 }
 
@@ -85,5 +79,18 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 8px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: #f1f5f9; /* slate-100 */
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1; /* slate-300 */
+    border-radius: 4px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8; /* slate-400 */
   }
 }
