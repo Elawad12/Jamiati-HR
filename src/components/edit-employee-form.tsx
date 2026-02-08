@@ -27,7 +27,7 @@ const formSchema = z.object({
   nationality: z.string().min(1, { message: 'Nationality is required.' }),
   nationalId: z.string().min(1, { message: 'National ID is required.' }),
   qualification: z.string().min(1, { message: 'Academic qualification is required.' }),
-  jobType: z.enum(['Academic', 'Administrative', 'Technical', 'Laborer', 'Guard', 'Skilled Laborer', 'Engineer', 'Technician'], { required_error: 'Please select a job type.' }),
+  jobType: z.enum(['Academic', 'Administrative', 'Technical', 'Laborer', 'Guard', 'Skilled Laborer', 'Engineer', 'Technician', 'TeachingAssistant', 'Officer', 'Librarian', 'AssistantLibrarian', 'LabSupervisor'], { required_error: 'Please select a job type.' }),
   address: z.string().optional(),
   email: z.string().email({ message: 'Please enter a valid email.' }),
   phoneNumber: z.string().optional(),

@@ -216,7 +216,12 @@ const dictionary = {
             "Guard": "حارس",
             "Skilled Laborer": "عامل ماهر",
             "Engineer": "مهندس",
-            "Technician": "فني"
+            "Technician": "فني",
+            "TeachingAssistant": "مساعد تدريس",
+            "Officer": "ضابط",
+            "Librarian": "أمين مكتبة",
+            "AssistantLibrarian": "مساعد أمين مكتبة",
+            "LabSupervisor": "مشرف معمل"
         }
     },
     "attendance": {
@@ -691,5 +696,3 @@ const dictionary = {
 };
 
 export default dictionary;
-
-    
