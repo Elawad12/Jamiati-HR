@@ -67,10 +67,19 @@ export function EditEmployeeForm({ employee, departments, jobTitles, salaryGrade
   const lang = useLang();
 
   const jobTypes = Object.entries(dict.employeeForm.jobTypes).map(([value, label]) => ({ value, label }));
-  const qualifications = Object.keys(dict.employeeForm.qualifications).map((key) => ({
-      value: key,
-      label: dict.employeeForm.qualifications[key as keyof typeof dict.employeeForm.qualifications]
-  }));
+  
+  const qualifications = [
+    { value: 'HighSchool', label: dict.employeeForm.qualifications.HighSchool },
+    { value: 'Diploma', label: dict.employeeForm.qualifications.Diploma },
+    { value: 'Bachelor', label: dict.employeeForm.qualifications.Bachelor },
+    { value: 'HigherDiploma', label: dict.employeeForm.qualifications.HigherDiploma },
+    { value: 'Master', label: dict.employeeForm.qualifications.Master },
+    { value: 'PhD', label: dict.employeeForm.qualifications.PhD },
+    { value: 'Professional', label: dict.employeeForm.qualifications.Professional },
+    { value: 'Industrial', label: dict.employeeForm.qualifications.Industrial },
+    { value: 'Craftsman', label: dict.employeeForm.qualifications.Craftsman },
+    { value: 'NonAcademic', label: dict.employeeForm.qualifications.NonAcademic },
+  ];
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
