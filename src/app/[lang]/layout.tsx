@@ -34,7 +34,7 @@ export default async function RootLayout({
         />
       </head>
       <body className={`font-body antialiased ${params.lang === 'ar' ? 'font-arabic' : ''}`}>
-        <Providers dictionary={dictionary}>
+        <Providers dictionary={dictionary} lang={params.lang}>
           {children}
         </Providers>
         <Toaster />

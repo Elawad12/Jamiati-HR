@@ -18,9 +18,7 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
-import { useDictionary } from './dictionary-provider';
-import { useParams } from 'next/navigation';
-import { Locale } from '@/i18n-config';
+import { useDictionary, useLang } from './dictionary-provider';
 import { arSA, enUS } from 'date-fns/locale';
 
 const formSchema = z.object({
@@ -39,8 +37,7 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
   const dict = useDictionary();
-  const params = useParams();
-  const lang = params.lang as Locale;
+  const lang = useLang();
   const dateFnsLocale = lang === 'ar' ? arSA : enUS;
 
   const form = useForm<z.infer<typeof formSchema>>({

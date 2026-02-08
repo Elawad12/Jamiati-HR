@@ -17,14 +17,11 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { useDictionary } from "@/components/dictionary-provider";
-import { Locale } from "@/i18n-config";
-import { useParams } from "next/navigation";
+import { useDictionary, useLang } from "@/components/dictionary-provider";
 import { arSA, enUS } from 'date-fns/locale';
 
 export default function AttendancePage() {
-  const params = useParams();
-  const lang = params.lang as Locale;
+  const lang = useLang();
   const dict = useDictionary();
   const [date, setDate] = React.useState<Date>(new Date());
   const firestore = useFirestore();

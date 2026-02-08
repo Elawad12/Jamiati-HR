@@ -75,6 +75,8 @@ export default function EmployeeProfilePage() {
     const avatarId = `emp-avatar-${avatarIndex}`;
     const avatarPlaceholder = PlaceHolderImages.find(p => p.id === avatarId);
 
+    const qualificationLabel = dict.employeeForm.qualifications[employeeData.qualification as keyof typeof dict.employeeForm.qualifications] || employeeData.qualification;
+
     return {
       ...employeeData,
       name: [employeeData.firstName, employeeData.middleName, employeeData.thirdName, employeeData.lastName].filter(Boolean).join(' '),
@@ -83,6 +85,7 @@ export default function EmployeeProfilePage() {
       hireDate: employeeData.hireDate?.toDate ? format(employeeData.hireDate.toDate(), "PPP") : "N/A",
       dateOfBirth: employeeData.dateOfBirth?.toDate ? format(employeeData.dateOfBirth.toDate(), "PPP") : "N/A",
       salary: salaryString,
+      qualification: qualificationLabel,
       status: employeeData.status || 'Active',
       avatarUrl: avatarPlaceholder?.imageUrl,
       avatarHint: avatarPlaceholder?.imageHint,

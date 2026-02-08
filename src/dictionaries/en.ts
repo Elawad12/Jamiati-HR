@@ -158,6 +158,15 @@ const dictionary = {
         "dateOfBirth": "Date of Birth",
         "pickDate": "Pick a date",
         "qualification": "Academic Qualification",
+        "selectQualification": "Select a qualification",
+        "qualifications": {
+            "Diploma": "Diploma",
+            "Bachelor": "Bachelor's Degree",
+            "HigherDiploma": "Higher Diploma",
+            "Master": "Master's Degree",
+            "PhD": "Doctorate (PhD)",
+            "Professional": "Professional Certificate"
+        },
         "address": "Address (Optional)",
         "contactInfo": "Contact Information",
         "email": "Email",

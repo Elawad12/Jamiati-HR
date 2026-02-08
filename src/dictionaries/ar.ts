@@ -158,6 +158,15 @@ const dictionary = {
         "dateOfBirth": "تاريخ الميلاد",
         "pickDate": "اختر تاريخ",
         "qualification": "المؤهل العلمي",
+        "selectQualification": "اختر مؤهلاً علمياً",
+        "qualifications": {
+            "Diploma": "دبلوم",
+            "Bachelor": "بكالوريوس",
+            "HigherDiploma": "دبلوم عالي",
+            "Master": "ماجستير",
+            "PhD": "دكتوراه",
+            "Professional": "شهادة مهنية"
+        },
         "address": "العنوان (اختياري)",
         "contactInfo": "معلومات الاتصال",
         "email": "البريد الإلكتروني",

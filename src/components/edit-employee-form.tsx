@@ -20,9 +20,7 @@ import { Textarea } from './ui/textarea';
 import { Separator } from './ui/separator';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Label } from './ui/label';
-import { useDictionary } from './dictionary-provider';
-import { useParams } from 'next/navigation';
-import { Locale } from '@/i18n-config';
+import { useDictionary, useLang } from './dictionary-provider';
 import { arSA, enUS } from 'date-fns/locale';
 
 const formSchema = z.object({
@@ -72,11 +70,14 @@ export function EditEmployeeForm({ employee, departments, jobTitles, salaryGrade
   const firestore = useFirestore();
   const { toast } = useToast();
   const dict = useDictionary();
-  const params = useParams();
-  const lang = params.lang as Locale;
+  const lang = useLang();
   const dateFnsLocale = lang === 'ar' ? arSA : enUS;
 
   const jobTypes = Object.entries(dict.employeeForm.jobTypes).map(([value, label]) => ({ value, label }));
+  const qualifications = Object.keys(dict.employeeForm.qualifications).map((key) => ({
+      value: key,
+      label: dict.employeeForm.qualifications[key as keyof typeof dict.employeeForm.qualifications]
+  }));
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -146,7 +147,24 @@ export function EditEmployeeForm({ employee, departments, jobTitles, salaryGrade
             <FormField control={form.control} name="thirdName" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.thirdName}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="nationalId" render={({ field }) => (<FormItem className="col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.nationalId}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="dateOfBirth" render={({ field }) => (<FormItem className="flex flex-col col-span-2 sm:col-span-1"><FormLabel>{dict.employeeForm.dateOfBirth}</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'PPP', { locale: dateFnsLocale }) : <span>{dict.employeeForm.pickDate}</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar locale={dateFnsLocale} mode="single" selected={field.value} onSelect={field.onChange} captionLayout="dropdown-buttons" fromYear={1950} toYear={new Date().getFullYear() - 18} /></PopoverContent></Popover><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="qualification" render={({ field }) => (<FormItem className="col-span-2"><FormLabel>{dict.employeeForm.qualification}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="qualification" render={({ field }) => (
+                <FormItem className="col-span-2">
+                    <FormLabel>{dict.employeeForm.qualification}</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder={dict.employeeForm.selectQualification} />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            {qualifications.map((qual) => (
+                                <SelectItem key={qual.value} value={qual.value}>{qual.label}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+            )} />
             <FormField control={form.control} name="address" render={({ field }) => (<FormItem className="col-span-2"><FormLabel>{dict.employeeForm.address}</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
           </div>
         </div>
