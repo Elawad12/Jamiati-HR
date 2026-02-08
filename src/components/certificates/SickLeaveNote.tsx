@@ -12,7 +12,7 @@ export const SickLeaveNote = ({ employee, leave, settings }: { employee: any, le
     );
      if (leave.leaveType !== 'Sick') return (
         <div className="p-12 text-center text-red-500">
-            Please select a sick leave record.
+            {dict.reports.certificates.selectSickLeaveError}
         </div>
     );
 

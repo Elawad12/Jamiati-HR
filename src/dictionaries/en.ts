@@ -45,7 +45,6 @@ const dictionary = {
         "advances": "Advances",
         "reports": "Reports",
         "settings": "Settings & Security",
-        "changePassword": "Change Password",
         "archive": "Digital Archive",
         "procurement": "Procurement & Stores"
     },
@@ -497,7 +496,8 @@ const dictionary = {
             },
             "leaveCertificateType": "Certificate Type",
             "internal": "Internal",
-            "external": "External"
+            "external": "External",
+            "selectSickLeaveError": "Please select a sick leave record."
         },
         "taxReport": {
             "title": "Tax Report",
@@ -551,9 +551,7 @@ const dictionary = {
             "title": "Leave Certificate",
             "body1": "The Human Resources Department at {universityName} certifies that Mr./Ms.: {employeeName}, holding the position of {jobTitle}, has been granted leave.",
             "body2": "This {leaveType} leave is approved for the period from {startDate} to {endDate}.",
-            "error": "Could not generate certificate. Please ensure an employee and an approved leave are selected.",
-            "internalUse": "(For Internal Use)",
-            "externalUse": "(For External Use)"
+            "error": "Could not generate certificate. Please ensure an employee and an approved leave are selected."
         },
         "sickNote": {
             "title": "Sick Leave Notification",

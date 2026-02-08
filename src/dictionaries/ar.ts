@@ -38,14 +38,13 @@ const dictionary = {
     "nav": {
         "dashboard": "الرئيسية",
         "employees": "شؤون الأفراد",
-        "attendance": "الحض attendance",
+        "attendance": "الحضور",
         "leaves": "الإجازات",
         "userManagement": "إدارة المستخدمين",
         "payroll": "المرتبات والأجور",
         "advances": "السلفيات",
         "reports": "التقارير",
         "settings": "الإعدادات والأمن",
-        "changePassword": "تغيير كلمة المرور",
         "archive": "أرشيف المكاتبات",
         "procurement": "المشتريات والمخازن"
     },
@@ -497,7 +496,8 @@ const dictionary = {
             },
             "leaveCertificateType": "نوع الشهادة",
             "internal": "داخلية",
-            "external": "خارجية"
+            "external": "خارجية",
+            "selectSickLeaveError": "الرجاء اختيار إجازة مرضية."
         },
         "taxReport": {
             "title": "تقرير الضرائب",
@@ -551,9 +551,7 @@ const dictionary = {
             "title": "شهادة إجازة",
             "body1": "تشهد إدارة الموارد البشرية في {universityName} بأن السيد/ة: {employeeName}، الذي/التي يشغل/تشغل منصب {jobTitle}، قد مُنح/ت إجازة.",
             "body2": "هذه الإجازة ({leaveType}) موافق عليها للفترة من {startDate} إلى {endDate}.",
-            "error": "تعذر إنشاء الشهادة. يرجى التأكد من اختيار موظف وإجازة موافق عليها.",
-            "internalUse": "(للاستخدام الداخلي)",
-            "externalUse": "(للاستخدام الخارجي)"
+            "error": "تعذر إنشاء الشهادة. يرجى التأكد من اختيار موظف وإجازة موافق عليها."
         },
         "sickNote": {
             "title": "إشعار بإجازة مرضية",

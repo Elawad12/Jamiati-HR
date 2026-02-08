@@ -111,7 +111,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 {mod.icon}
               </span>
               <span className="font-bold text-sm">{mod.label}</span>
-              {activeModuleId === mod.id && <ChevronRight size={16} className={cn('ml-auto', lang === 'ar' && 'rotate-180')} />}
+              {activeModuleId === mod.id && <ChevronRight size={16} className={cn(lang === 'ar' ? 'mr-auto' : 'ml-auto', lang === 'ar' && 'rotate-180')} />}
             </Link>
           ))}
         </nav>

@@ -35,7 +35,7 @@ export const LeaveCertificate = ({ employee, leave, settings, type }: { employee
                 <h3 className="text-2xl font-bold underline underline-offset-8">
                     {dict.certificates.leave.title}
                     <span className="text-base font-normal no-underline ml-2 rtl:mr-2">
-                        {type === 'internal' ? dict.certificates.leave.internalUse : dict.certificates.leave.externalUse}
+                        {type === 'internal' ? `(${dict.reports.certificates.internal})` : `(${dict.reports.certificates.external})`}
                     </span>
                 </h3>
             </div>

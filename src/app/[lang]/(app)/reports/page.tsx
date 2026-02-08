@@ -621,7 +621,7 @@ export default function ReportsPage() {
                                 ))}
                             </SelectContent>
                         </Select>
-                        <Select onValueChange={setSelectedCertificate} value={selectedCertificate || ''}>
+                        <Select onValueChange={(value) => { setSelectedCertificate(value); setSelectedLeaveId(null); }} value={selectedCertificate || ''}>
                             <SelectTrigger><SelectValue placeholder={dict.reports.certificates.selectCertificate} /></SelectTrigger>
                             <SelectContent>
                                 {certificateTypes.map(cert => (
