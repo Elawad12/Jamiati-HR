@@ -20,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
 import { useParams } from "next/navigation";
+import { arSA, enUS } from 'date-fns/locale';
 
 export default function AttendancePage() {
   const params = useParams();
@@ -28,6 +29,7 @@ export default function AttendancePage() {
   const [date, setDate] = React.useState<Date>(new Date());
   const firestore = useFirestore();
   const { toast } = useToast();
+  const dateFnsLocale = lang === 'ar' ? arSA : enUS;
 
   const formattedDate = date ? format(date, "yyyy-MM-dd") : null;
 
@@ -120,11 +122,12 @@ export default function AttendancePage() {
               )}
             >
               <CalendarIcon className="mr-2 h-4 w-4" />
-              {date ? format(date, "PPP") : <span>{dict.employeeForm.pickDate}</span>}
+              {date ? format(date, "PPP", { locale: dateFnsLocale }) : <span>{dict.employeeForm.pickDate}</span>}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0">
             <Calendar
+              locale={dateFnsLocale}
               mode="single"
               selected={date}
               onSelect={(d) => setDate(d || new Date())}

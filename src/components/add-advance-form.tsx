@@ -19,6 +19,9 @@ import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
 import { useDictionary } from './dictionary-provider';
+import { useParams } from 'next/navigation';
+import { Locale } from '@/i18n-config';
+import { arSA, enUS } from 'date-fns/locale';
 
 const formSchema = z.object({
   employeeId: z.string({ required_error: 'Please select an employee.' }),
@@ -36,6 +39,9 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
   const dict = useDictionary();
+  const params = useParams();
+  const lang = params.lang as Locale;
+  const dateFnsLocale = lang === 'ar' ? arSA : enUS;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -119,13 +125,14 @@ export function AddAdvanceForm({ employees, onSuccess }: AddAdvanceFormProps) {
                         !field.value && 'text-muted-foreground'
                       )}
                     >
-                      {field.value ? format(field.value, 'PPP') : <span>{dict.employeeForm.pickDate}</span>}
+                      {field.value ? format(field.value, 'PPP', { locale: dateFnsLocale }) : <span>{dict.employeeForm.pickDate}</span>}
                       <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                     </Button>
                   </FormControl>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
                   <Calendar
+                    locale={dateFnsLocale}
                     mode="single"
                     selected={field.value}
                     onSelect={field.onChange}
