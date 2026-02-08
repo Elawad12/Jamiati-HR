@@ -13,7 +13,8 @@ import {
   UserCog,
   CalendarCheck,
   HandCoins,
-  KeyRound
+  KeyRound,
+  Building2,
 } from "lucide-react";
 import {
   SidebarProvider,
@@ -177,11 +178,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             {settingsData?.logoUrl ? (
                 <img src={settingsData.logoUrl} alt={settingsData.universityName || 'Logo'} className="h-9 w-auto object-contain" />
             ) : (
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-7 shrink-0 text-sidebar-primary">
-                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-                <path d="M2 17l10 5 10-5"></path>
-                <path d="M2 12l10 5 10-5"></path>
-                </svg>
+                <Building2 className="size-7 shrink-0 text-sidebar-primary" />
             )}
             <h1 className="text-xl font-bold text-sidebar-foreground group-data-[collapsible=icon]:hidden">
               {settingsData?.universityName || dict.login.title}
@@ -241,5 +238,3 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
-
-    
