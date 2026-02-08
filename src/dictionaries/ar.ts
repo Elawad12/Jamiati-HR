@@ -38,7 +38,7 @@ const dictionary = {
     "nav": {
         "dashboard": "الرئيسية",
         "employees": "شؤون الأفراد",
-        "attendance": "الحضور",
+        "attendance": "الحض attendance",
         "leaves": "الإجازات",
         "userManagement": "إدارة المستخدمين",
         "payroll": "المرتبات والأجور",

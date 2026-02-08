@@ -83,7 +83,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
 
   return (
-    <div className={`flex h-screen bg-slate-100 ${lang === 'ar' ? 'flex-row-reverse text-right font-arabic' : 'flex-row font-sans'}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+    <div className={`flex h-screen bg-slate-100 ${lang === 'ar' ? 'flex-row-reverse text-right' : 'flex-row'}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       
       <aside className="w-72 bg-slate-900 text-white flex-col shadow-2xl z-50 hidden md:flex">
         <div className="p-8 border-b border-slate-800 flex items-center gap-4">
