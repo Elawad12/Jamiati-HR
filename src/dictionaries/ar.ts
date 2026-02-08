@@ -163,12 +163,14 @@ const dictionary = {
         "qualification": "المؤهل العلمي",
         "selectQualification": "اختر مؤهلاً علمياً",
         "qualifications": {
+            "HighSchool": "الشهادة الثانوية",
             "Diploma": "دبلوم",
             "Bachelor": "بكالوريوس",
             "HigherDiploma": "دبلوم عالي",
             "Master": "ماجستير",
             "PhD": "دكتوراه",
-            "Professional": "شهادة مهنية"
+            "Professional": "شهادة مهنية",
+            "NonAcademic": "شهادات غير أكاديمية"
         },
         "address": "العنوان (اختياري)",
         "contactInfo": "معلومات الاتصال",
@@ -390,7 +392,7 @@ const dictionary = {
         "toWhom": {
             "title": "لمن يهمه الأمر",
             "body1": "إلى من يهمه الأمر،",
-            "body2": "تشهد إدارة الموارد البشرية بـ {universityName} بأن السيد/ة: {employeeName}، هو/هي أحد موظفينا ويعمل بوظيفة {jobTitle} بقسم {department}.",
+            "body2": "تشهد إدارة الموارد البشرية بـ {universityName} بأن السيد/ة: {employeeName}، هو/هي أحد موظفينا ويعمل بوظيفة {jobTitle} في قسم {department}.",
             "body3": "وقد أعطيت له/لها هذه الشهادة بناءً على طلبه/ها لتقديمها إلى من يهمه الأمر، دون أدنى مسؤولية على الجامعة."
         }
     },

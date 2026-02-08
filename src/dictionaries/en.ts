@@ -163,12 +163,14 @@ const dictionary = {
         "qualification": "Academic Qualification",
         "selectQualification": "Select a qualification",
         "qualifications": {
+            "HighSchool": "High School Certificate",
             "Diploma": "Diploma",
             "Bachelor": "Bachelor's Degree",
             "HigherDiploma": "Higher Diploma",
             "Master": "Master's Degree",
             "PhD": "Doctorate (PhD)",
-            "Professional": "Professional Certificate"
+            "Professional": "Professional Certificate",
+            "NonAcademic": "Non-academic Certificates"
         },
         "address": "Address (Optional)",
         "contactInfo": "Contact Information",
