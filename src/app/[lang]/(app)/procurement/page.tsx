@@ -11,6 +11,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { FilePlus } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const procurementFormSchema = z.object({
   itemName: z.string().min(1, { message: 'Item name is required.' }),
@@ -76,16 +78,14 @@ const ProcurementForm = () => {
     );
 }
 
-
-const ProcurementModule = () => {
+export default function ProcurementPage() {
     const dict = useDictionary();
     return (
-        <div className="animate-in slide-in-from-bottom-12 duration-500">
-            <div className="flex justify-between items-center mb-10">
-                <h2 className="text-3xl font-black text-slate-900">{dict.nav.procurement}</h2>
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+            <PageHeader title={dict.nav.procurement}>
                  <Dialog>
                     <DialogTrigger asChild>
-                        <Button size="lg" className="rounded-2xl font-bold shadow-lg shadow-primary/30">
+                        <Button>
                           <FilePlus size={20} />
                           <span>{dict.procurement.addRequest}</span>
                         </Button>
@@ -98,25 +98,39 @@ const ProcurementModule = () => {
                         <ProcurementForm />
                     </DialogContent>
                 </Dialog>
-            </div>
+            </PageHeader>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="bg-emerald-50 p-8 rounded-3xl border border-emerald-100">
-                <p className="text-emerald-700 font-bold">{dict.procurement?.pendingRequests || 'Pending Requests'}</p>
-                <h4 className="text-3xl font-black text-emerald-800 mt-2">12</h4>
+                 <Card>
+                    <CardContent className="p-6">
+                        <p className="text-emerald-700 font-bold">{dict.procurement?.pendingRequests || 'Pending Requests'}</p>
+                        <h4 className="text-3xl font-black text-emerald-800 mt-2">12</h4>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardContent className="p-6">
+                        <p className="text-blue-700 font-bold">{dict.procurement?.activeVendors || 'Active Vendors'}</p>
+                        <h4 className="text-3xl font-black text-blue-800 mt-2">45</h4>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="p-6">
+                        <p className="text-purple-700 font-bold">{dict.procurement?.totalInventoryValue || 'Total Inventory Value'}</p>
+                        <h4 className="text-3xl font-black text-purple-800 mt-2">SDG 2.4M</h4>
+                    </CardContent>
+                </Card>
             </div>
-            <div className="bg-blue-50 p-8 rounded-3xl border border-blue-100">
-                <p className="text-blue-700 font-bold">{dict.procurement?.activeVendors || 'Active Vendors'}</p>
-                <h4 className="text-3xl font-black text-blue-800 mt-2">45</h4>
-            </div>
-            <div className="bg-purple-50 p-8 rounded-3xl border border-purple-100">
-                <p className="text-purple-700 font-bold">{dict.procurement?.totalInventoryValue || 'Total Inventory Value'}</p>
-                <h4 className="text-3xl font-black text-purple-800 mt-2">SDG 2.4M</h4>
-            </div>
-            </div>
+             <Card className="mt-8">
+                <CardHeader>
+                    <CardTitle>{dict.procurement.addTitle}</CardTitle>
+                    <CardDescription>{dict.procurement.addDescription}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex items-center justify-center min-h-[300px]">
+                    <div className="text-center text-muted-foreground">
+                        <p>{dict.common.loading}</p>
+                    </div>
+                </CardContent>
+            </Card>
         </div>
     );
-};
-
-export default function ProcurementPage() {
-    return <ProcurementModule />;
 }

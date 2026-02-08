@@ -1,7 +1,6 @@
 "use client";
 
-import { useDictionary, useLang } from "@/components/dictionary-provider";
-import { FileText } from "lucide-react";
+import { useDictionary } from "@/components/dictionary-provider";
 import React from "react";
 import {
   Dialog,
@@ -19,6 +18,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { PageHeader } from "@/components/page-header";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FileText } from "lucide-react";
 
 const archiveFormSchema = z.object({
   subject: z.string().min(1, { message: 'Subject is required.' }),
@@ -103,36 +105,38 @@ const ArchiveForm = () => {
     );
 }
 
-const ArchiveModule = () => {
-  const dict = useDictionary();
-  const lang = useLang();
-  return (
-    <div className="animate-in slide-in-from-bottom-12 duration-500">
-      <div className="flex justify-between items-center mb-10">
-        <h2 className="text-3xl font-black text-slate-900">{dict.nav.archive}</h2>
-        <Dialog>
-            <DialogTrigger asChild>
-                <Button size="lg" className="rounded-2xl font-bold shadow-lg shadow-primary/30">
-                  <FileText size={20} />
-                  <span>{dict.common.add}</span>
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>{dict.archive.addTitle}</DialogTitle>
-                    <DialogDescription>{dict.archive.addDescription}</DialogDescription>
-                </DialogHeader>
-                <ArchiveForm />
-            </DialogContent>
-        </Dialog>
-      </div>
-      <div className="bg-slate-50 p-12 rounded-3xl text-center text-slate-400 font-medium min-h-[400px] flex items-center justify-center">
-        <p>{lang === 'ar' ? 'قائمة المراسلات الرسمية (الصادر والوارد)' : 'Official Correspondence List (In/Out)'}</p>
-      </div>
-    </div>
-  );
-};
-
 export default function ArchivePage() {
-    return <ArchiveModule />;
+    const dict = useDictionary();
+    return (
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+            <PageHeader title={dict.nav.archive}>
+                 <Dialog>
+                    <DialogTrigger asChild>
+                        <Button>
+                          <FileText size={20} />
+                          <span>{dict.archive.addTitle}</span>
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-lg">
+                        <DialogHeader>
+                            <DialogTitle>{dict.archive.addTitle}</DialogTitle>
+                            <DialogDescription>{dict.archive.addDescription}</DialogDescription>
+                        </DialogHeader>
+                        <ArchiveForm />
+                    </DialogContent>
+                </Dialog>
+            </PageHeader>
+             <Card>
+                <CardHeader>
+                    <CardTitle>{dict.archive.addTitle}</CardTitle>
+                    <CardDescription>{dict.archive.addDescription}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex items-center justify-center min-h-[400px]">
+                    <div className="text-center text-muted-foreground">
+                        <p>{dict.common.loading}</p>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    );
 }

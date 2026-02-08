@@ -7,7 +7,7 @@ import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -29,7 +29,6 @@ type AddLeaveFormProps = {
 
 export function AddLeaveForm({ employees, onSuccess }: AddLeaveFormProps) {
   const firestore = useFirestore();
-  const { user } = useUser();
   const { toast } = useToast();
   const dict = useDictionary();
   const lang = useLang();
@@ -37,7 +36,6 @@ export function AddLeaveForm({ employees, onSuccess }: AddLeaveFormProps) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      employeeId: user?.uid,
       reason: '',
     },
   });
@@ -48,7 +46,7 @@ export function AddLeaveForm({ employees, onSuccess }: AddLeaveFormProps) {
     addDocumentNonBlocking(leavesCollection, leaveData)
       .then(() => {
         const employee = employees.find(e => e.id === values.employeeId);
-        const employeeName = employee ? [employee.firstName, employee.middleName, employee.thirdName, employee.lastName].filter(Boolean).join(' ') : user?.displayName || 'user'
+        const employeeName = employee ? [employee.firstName, employee.middleName, employee.thirdName, employee.lastName].filter(Boolean).join(' ') : 'user'
         toast({
           title: dict.leaves.toasts.added,
           description: dict.leaves.toasts.addedDescription.replace('{employeeName}', employeeName),
@@ -66,7 +64,30 @@ export function AddLeaveForm({ employees, onSuccess }: AddLeaveFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4">
-        {/* For now, users can only request for themselves. An admin can later be allowed to select an employee */}
+        <FormField
+          control={form.control}
+          name="employeeId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{dict.advances.form.employee}</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder={dict.advances.form.selectEmployee} />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {employees.map((emp) => (
+                    <SelectItem key={emp.id} value={emp.id}>
+                      {[emp.firstName, emp.middleName, emp.thirdName, emp.lastName].filter(Boolean).join(' ')}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <FormField control={form.control} name="leaveType" render={({ field }) => (
             <FormItem><FormLabel>{dict.leaves.form.leaveType}</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder={dict.leaves.form.selectLeaveType} /></SelectTrigger></FormControl><SelectContent>{leaveTypes.map(lt => (<SelectItem key={lt.value} value={lt.value}>{lt.label}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>
         )} />
@@ -157,5 +178,3 @@ export function AddLeaveForm({ employees, onSuccess }: AddLeaveFormProps) {
     </Form>
   );
 }
-
-    
