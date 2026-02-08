@@ -7,7 +7,7 @@ import {
   Settings, Home, ShieldCheck, Globe,
   Search, Bell, FileText, ChevronRight, LogOut, KeyRound, CalendarCheck, HandCoins, UserCog, Plane, DatabaseBackup, Building2
 } from 'lucide-react';
-import React, { useState } from 'react';
+import React from 'react';
 import { useDictionary, useLang } from "@/components/dictionary-provider";
 import { useAuth, useUser, useDoc, useMemoFirebase, useFirestore, addDocumentNonBlocking } from "@/firebase";
 import { signOut } from "firebase/auth";
@@ -81,15 +81,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return <>{children}</>
   }
 
-
+  // The main container. `flex-row-reverse` is NOT needed because the `dir="rtl"` on the <html> tag handles the layout direction for flex containers.
   return (
-    <div className={cn("flex h-screen bg-slate-100", lang === 'ar' && "flex-row-reverse")}>
+    <div className="flex h-screen bg-slate-100">
       
       <aside className="w-72 bg-slate-900 text-white flex-col shadow-2xl z-50 hidden md:flex">
-        <div className={cn("p-8 border-b border-slate-800 flex items-center gap-4", lang === 'ar' && "flex-row-reverse")}>
-          <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20">
+        {/* Sidebar Header. `dir="rtl"` will place the logo (first element) to the right. */}
+        <div className="p-8 border-b border-slate-800 flex items-center gap-4">
+          <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20 shrink-0">
              <Building2 className="text-white" size={28} />
           </div>
+          {/* Right-align text for Arabic */}
           <div className={cn(lang === 'ar' && "text-right")}>
             <h1 className="text-xl font-black tracking-tight">{settingsData?.universityName || dict.login.title}</h1>
             <p className="text-[10px] text-primary/70 font-bold tracking-widest uppercase">ERP v1.0</p>
@@ -103,7 +105,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               href={mod.href}
               className={cn(
                 "w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 group",
-                lang === 'ar' && "flex-row-reverse text-right",
+                lang === 'ar' && "text-right", // Just right-align the text content. Flex order is handled by `dir`.
                 activeModuleId === mod.id 
                 ? 'bg-primary shadow-xl shadow-primary/20 text-white' 
                 : 'text-slate-400 hover:bg-slate-800 hover:text-white'
@@ -113,6 +115,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 {mod.icon}
               </span>
               <span className="font-bold text-sm">{mod.label}</span>
+              {/* Chevron logic: push to the opposite side of the text and rotate for RTL */}
               {activeModuleId === mod.id && <ChevronRight size={16} className={cn(lang === 'ar' ? 'mr-auto rotate-180' : 'ml-auto')} />}
             </Link>
           ))}
@@ -132,22 +135,26 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       <main className="flex-1 flex flex-col overflow-hidden">
         
-        <header className={cn("h-24 bg-white border-b border-slate-200 flex items-center justify-between px-12 shadow-sm relative z-40", lang === 'ar' && "flex-row-reverse")}>
+        {/* Main Header. `dir="rtl"` handles the order of children. */}
+        <header className="h-24 bg-white border-b border-slate-200 flex items-center justify-between px-12 shadow-sm relative z-40">
           <div className="flex items-center gap-10">
             <div className="relative group">
+              {/* Position search icon based on language direction */}
               <Search className={cn("absolute top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-all", lang === 'ar' ? 'right-4' : 'left-4')} size={18} />
               <input 
                 type="text" 
                 placeholder={dict.common.search}
                 className={cn(
                   "w-full md:w-[480px] bg-slate-100 border-none rounded-2xl py-3.5 focus:ring-2 focus:ring-primary focus:bg-white transition-all outline-none text-sm",
+                  // Adjust padding and text alignment for search input
                   lang === 'ar' ? 'pr-12 pl-6 text-right' : 'pl-12 pr-6'
                 )}
               />
             </div>
           </div>
 
-          <div className={cn("flex items-center gap-6", lang === 'ar' && "flex-row-reverse")}>
+          {/* Header actions. `dir="rtl"` handles the order. */}
+          <div className="flex items-center gap-6">
             <button 
               onClick={() => switchLang(lang === 'ar' ? 'en' : 'ar')}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-slate-100 hover:border-primary/50 transition-all text-sm font-black"
@@ -160,8 +167,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             {user && (
                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <div className={cn("flex items-center gap-4 cursor-pointer", lang === 'ar' && 'flex-row-reverse')}>
-                    <div className="text-right">
+                  {/* User menu trigger. `dir="rtl"` handles order. */}
+                  <div className="flex items-center gap-4 cursor-pointer">
+                    <div className={cn(lang === 'ar' ? 'text-right' : 'text-left')}>
                       <p className="text-sm font-black text-slate-900 leading-none">{user.email}</p>
                       <p className="text-[10px] text-primary font-bold mt-1 tracking-widest uppercase">{dict.sidebar.administrator}</p>
                     </div>
@@ -174,11 +182,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   </div>
                  </DropdownMenuTrigger>
                  <DropdownMenuContent align={lang === 'ar' ? 'start' : 'end'}>
-                    <DropdownMenuItem onClick={() => router.push(`/${lang}/change-password`)} className={cn(lang === 'ar' && "flex-row-reverse justify-end")}>
+                    {/* Dropdown items. `dir="rtl"` handles flex order. */}
+                    <DropdownMenuItem onClick={() => router.push(`/${lang}/change-password`)} className={cn('gap-2', lang === 'ar' && 'justify-end')}>
                       <KeyRound />
                       <span>{dict.sidebar.changePassword}</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleLogout} className={cn(lang === 'ar' && "flex-row-reverse justify-end")}>
+                    <DropdownMenuItem onClick={handleLogout} className={cn('gap-2', lang === 'ar' && 'justify-end')}>
                       <LogOut />
                       <span>{dict.common.logout}</span>
                     </DropdownMenuItem>
