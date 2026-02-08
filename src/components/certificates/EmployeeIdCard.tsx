@@ -16,7 +16,7 @@ export const EmployeeIdCard = ({ employee, settings }: { employee: any, settings
     const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(employee.id)}&qzone=1`;
 
     return (
-        <div className="p-4 bg-gray-100 font-sans">
+        <div className="p-4 bg-gray-100 font-sans" dir={dict.common.dir}>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {/* Front of Card */}
                 <div className="w-[3.375in] h-[2.125in] bg-white rounded-xl shadow-lg p-3 flex flex-col relative overflow-hidden">
@@ -34,7 +34,7 @@ export const EmployeeIdCard = ({ employee, settings }: { employee: any, settings
                         <div className="w-24 h-24 rounded-md overflow-hidden border-2 border-primary/20 shrink-0">
                              <Image src={employee.avatarUrl} alt={employee.name} width={96} height={96} className="object-cover w-full h-full" />
                         </div>
-                        <div className="flex-1 text-right rtl:text-left">
+                        <div className={`flex-1 ${dict.common.dir === 'rtl' ? 'text-right' : 'text-left'}`}>
                             <h2 className="text-xl font-bold text-gray-800">{employee.name}</h2>
                             <p className="text-sm font-medium text-gray-600">{employee.jobTitle}</p>
                             <p className="text-xs text-gray-500 mt-1">{employee.department}</p>
@@ -54,12 +54,12 @@ export const EmployeeIdCard = ({ employee, settings }: { employee: any, settings
                              </div>
                         </div>
 
-                        <div className="text-xs text-right rtl:text-left text-gray-600 space-y-2">
-                             <p className="flex items-center justify-end rtl:justify-start gap-1.5">
+                        <div className={`text-xs ${dict.common.dir === 'rtl' ? 'text-left' : 'text-right'} text-gray-600 space-y-2`}>
+                             <p className={`flex items-center ${dict.common.dir === 'rtl' ? 'justify-start' : 'justify-end'} gap-1.5`}>
                                 <span>{employee.phoneNumber || 'N/A'}</span>
                                 <Phone className="w-3 h-3 text-gray-400" />
                             </p>
-                             <p className="flex items-center justify-end rtl:justify-start gap-1.5">
+                             <p className={`flex items-center ${dict.common.dir === 'rtl' ? 'justify-start' : 'justify-end'} gap-1.5`}>
                                 <span>{employee.address || 'N/A'}</span>
                                 <Home className="w-3 h-3 text-gray-400" />
                              </p>
