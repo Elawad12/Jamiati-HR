@@ -24,6 +24,7 @@ import { Locale } from "@/i18n-config";
 import { useParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { LeaveCertificate } from "@/components/certificates/LeaveCertificate";
+import { SickLeaveNote } from "@/components/certificates/SickLeaveNote";
 
 export default function ReportsPage() {
     const params = useParams();
@@ -35,6 +36,7 @@ export default function ReportsPage() {
     const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<string | null>(null);
     const [selectedCertificate, setSelectedCertificate] = React.useState<string | null>(null);
     const [selectedLeaveId, setSelectedLeaveId] = React.useState<string | null>(null);
+    const [leaveCertificateType, setLeaveCertificateType] = React.useState<'internal' | 'external'>('internal');
     const [isPreviewOpen, setIsPreviewOpen] = React.useState(false);
 
     // State for Salary Report
@@ -201,10 +203,16 @@ export default function ReportsPage() {
     }, [payrollSlipsData, employeesData]);
 
     const selectedEmployeeData = fullEmployeeDetails.find(emp => emp.id === selectedEmployeeId);
+    
     const employeeApprovedLeaves = React.useMemo(() => {
         if (!leavesData || !selectedEmployeeId) return [];
-        return leavesData.filter(l => l.employeeId === selectedEmployeeId && l.status === 'Approved');
-    }, [leavesData, selectedEmployeeId]);
+        let filteredLeaves = leavesData.filter(l => l.employeeId === selectedEmployeeId && l.status === 'Approved');
+        if (selectedCertificate === 'sick-note') {
+            filteredLeaves = filteredLeaves.filter(l => l.leaveType === 'Sick');
+        }
+        return filteredLeaves;
+    }, [leavesData, selectedEmployeeId, selectedCertificate]);
+
     const selectedLeaveData = leavesData?.find(l => l.id === selectedLeaveId);
 
 
@@ -214,6 +222,7 @@ export default function ReportsPage() {
         { value: 'to-whom-it-may-concern', label: dict.reports.certificates.types.toWhom },
         { value: 'end-of-service', label: dict.reports.certificates.types.endOfService },
         { value: 'leave', label: dict.reports.certificates.types.leave },
+        { value: 'sick-note', label: dict.reports.certificates.types.sickNote },
     ];
     const jobTypes = Object.entries(dict.employeeForm.jobTypes).map(([value, label]) => ({ value, label }));
 
@@ -229,7 +238,9 @@ export default function ReportsPage() {
             case 'end-of-service':
                 return <EndOfServiceCertificate employee={selectedEmployeeData} settings={settingsData} />;
             case 'leave':
-                return <LeaveCertificate employee={selectedEmployeeData} leave={selectedLeaveData} settings={settingsData} />;
+                return <LeaveCertificate employee={selectedEmployeeData} leave={selectedLeaveData} settings={settingsData} type={leaveCertificateType} />;
+            case 'sick-note':
+                 return <SickLeaveNote employee={selectedEmployeeData} leave={selectedLeaveData} settings={settingsData} />;
             default:
                 return null;
         }
@@ -619,17 +630,26 @@ export default function ReportsPage() {
                             </SelectContent>
                         </Select>
                         {selectedCertificate === 'leave' && (
+                             <Select onValueChange={(value) => setLeaveCertificateType(value as 'internal' | 'external')} value={leaveCertificateType}>
+                                <SelectTrigger><SelectValue placeholder={dict.reports.certificates.leaveCertificateType} /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value='internal'>{dict.reports.certificates.internal}</SelectItem>
+                                    <SelectItem value='external'>{dict.reports.certificates.external}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        )}
+                        {(selectedCertificate === 'leave' || selectedCertificate === 'sick-note') && (
                             <Select onValueChange={setSelectedLeaveId} value={selectedLeaveId || ''}>
                                 <SelectTrigger><SelectValue placeholder={dict.reports.certificates.selectLeave} /></SelectTrigger>
                                 <SelectContent>
                                     {employeeApprovedLeaves.map(leave => (
-                                        <SelectItem key={leave.id} value={leave.id}>{format(leave.startDate.toDate(), "PPP")} - {format(leave.endDate.toDate(), "PPP")}</SelectItem>
+                                        <SelectItem key={leave.id} value={leave.id}>{dict.leaves.leaveTypes[leave.leaveType as keyof typeof dict.leaves.leaveTypes]} | {format(leave.startDate.toDate(), "PPP")} - {format(leave.endDate.toDate(), "PPP")}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                         )}
                     </div>
-                    <Button onClick={() => setIsPreviewOpen(true)} disabled={!selectedEmployeeId || !selectedCertificate || (selectedCertificate === 'leave' && !selectedLeaveId)}>
+                    <Button onClick={() => setIsPreviewOpen(true)} disabled={!selectedEmployeeId || !selectedCertificate || ((selectedCertificate === 'leave' || selectedCertificate === 'sick-note') && !selectedLeaveId)}>
                         {dict.reports.certificates.preview}
                     </Button>
                 </CardContent>
@@ -651,5 +671,3 @@ export default function ReportsPage() {
     </>
   );
 }
-
-    

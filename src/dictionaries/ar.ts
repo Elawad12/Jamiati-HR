@@ -165,7 +165,7 @@ const dictionary = {
         "tabs": {
             "details": "التفاصيل",
             "advances": "السلفيات",
-            "attendance": "الحض attendance"
+            "attendance": "الحضور"
         },
         "details": {
             "nationalId": "الرقم الوطني",
@@ -430,7 +430,7 @@ const dictionary = {
         "tabs": {
             "salary": "تقارير الرواتب",
             "employee": "بيانات الموظفين",
-            "attendance": "الحضور",
+            "attendance": "الحض attendance",
             "certificates": "الشهادات",
             "official": "تقارير رسمية"
         },
@@ -492,8 +492,12 @@ const dictionary = {
                 "experience": "شهادة خبرة",
                 "toWhom": "شهادة لمن يهمه الأمر",
                 "endOfService": "شهادة إنهاء خدمة",
-                "leave": "شهادة إجازة"
-            }
+                "leave": "شهادة إجازة",
+                "sickNote": "إشعار مرضي"
+            },
+            "leaveCertificateType": "نوع الشهادة",
+            "internal": "داخلية",
+            "external": "خارجية"
         },
         "taxReport": {
             "title": "تقرير الضرائب",
@@ -547,7 +551,14 @@ const dictionary = {
             "title": "شهادة إجازة",
             "body1": "تشهد إدارة الموارد البشرية في {universityName} بأن السيد/ة: {employeeName}، الذي/التي يشغل/تشغل منصب {jobTitle}، قد مُنح/ت إجازة.",
             "body2": "هذه الإجازة ({leaveType}) موافق عليها للفترة من {startDate} إلى {endDate}.",
-            "error": "تعذر إنشاء الشهادة. يرجى التأكد من اختيار موظف وإجازة موافق عليها."
+            "error": "تعذر إنشاء الشهادة. يرجى التأكد من اختيار موظف وإجازة موافق عليها.",
+            "internalUse": "(للاستخدام الداخلي)",
+            "externalUse": "(للاستخدام الخارجي)"
+        },
+        "sickNote": {
+            "title": "إشعار بإجازة مرضية",
+            "body1": "نفيدكم بأن الموظف/ة: {employeeName}، والذي/التي يعمل/تعمل بوظيفة {jobTitle}، في إجازة مرضية.",
+            "body2": "وذلك اعتبارًا من تاريخ {startDate} وحتى تاريخ {endDate}."
         }
     },
     "settings": {
@@ -785,5 +796,3 @@ const dictionary = {
 };
 
 export default dictionary;
-
-    

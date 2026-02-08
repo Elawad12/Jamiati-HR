@@ -492,8 +492,12 @@ const dictionary = {
                 "experience": "Experience Certificate",
                 "toWhom": "To Whom It May Concern Certificate",
                 "endOfService": "End of Service Certificate",
-                "leave": "Leave Certificate"
-            }
+                "leave": "Leave Certificate",
+                "sickNote": "Sick Leave Note"
+            },
+            "leaveCertificateType": "Certificate Type",
+            "internal": "Internal",
+            "external": "External"
         },
         "taxReport": {
             "title": "Tax Report",
@@ -547,7 +551,14 @@ const dictionary = {
             "title": "Leave Certificate",
             "body1": "The Human Resources Department at {universityName} certifies that Mr./Ms.: {employeeName}, holding the position of {jobTitle}, has been granted leave.",
             "body2": "This {leaveType} leave is approved for the period from {startDate} to {endDate}.",
-            "error": "Could not generate certificate. Please ensure an employee and an approved leave are selected."
+            "error": "Could not generate certificate. Please ensure an employee and an approved leave are selected.",
+            "internalUse": "(For Internal Use)",
+            "externalUse": "(For External Use)"
+        },
+        "sickNote": {
+            "title": "Sick Leave Notification",
+            "body1": "This is to certify that the employee: {employeeName}, holding the position of {jobTitle}, is on a sick leave.",
+            "body2": "The leave is from {startDate} to {endDate}."
         }
     },
     "settings": {
@@ -785,5 +796,3 @@ const dictionary = {
 };
 
 export default dictionary;
-
-    

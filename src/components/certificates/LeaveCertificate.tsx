@@ -3,7 +3,7 @@
 import { format } from 'date-fns';
 import { useDictionary } from '@/components/dictionary-provider';
 
-export const LeaveCertificate = ({ employee, leave, settings }: { employee: any, leave: any, settings: any }) => {
+export const LeaveCertificate = ({ employee, leave, settings, type }: { employee: any, leave: any, settings: any, type: 'internal' | 'external' }) => {
     const dict = useDictionary();
     if (!employee || !settings || !leave) return (
         <div className="p-12 text-center text-red-500">
@@ -32,7 +32,12 @@ export const LeaveCertificate = ({ employee, leave, settings }: { employee: any,
             </header>
 
             <div className="text-center mb-12">
-                <h3 className="text-2xl font-bold underline underline-offset-8">{dict.certificates.leave.title}</h3>
+                <h3 className="text-2xl font-bold underline underline-offset-8">
+                    {dict.certificates.leave.title}
+                    <span className="text-base font-normal no-underline ml-2 rtl:mr-2">
+                        {type === 'internal' ? dict.certificates.leave.internalUse : dict.certificates.leave.externalUse}
+                    </span>
+                </h3>
             </div>
             
             <p className="text-lg leading-relaxed mb-6">{dict.certificates.date.replace('{date}', today)}</p>
@@ -66,5 +71,3 @@ export const LeaveCertificate = ({ employee, leave, settings }: { employee: any,
         </div>
     );
 }
-
-    

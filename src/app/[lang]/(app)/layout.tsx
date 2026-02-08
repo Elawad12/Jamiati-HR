@@ -169,11 +169,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                  </DropdownMenuTrigger>
                  <DropdownMenuContent align={lang === 'ar' ? 'start' : 'end'}>
                     <DropdownMenuItem onClick={() => router.push(`/${lang}/change-password`)}>
-                      <KeyRound className="mr-2 h-4 w-4" />
+                      <KeyRound className={lang === 'ar' ? 'ml-2 h-4 w-4' : 'mr-2 h-4 w-4'} />
                       <span>{dict.sidebar.changePassword}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={handleLogout}>
-                      <LogOut className="mr-2 h-4 w-4" />
+                      <LogOut className={lang === 'ar' ? 'ml-2 h-4 w-4' : 'mr-2 h-4 w-4'} />
                       <span>{dict.common.logout}</span>
                     </DropdownMenuItem>
                  </DropdownMenuContent>
@@ -189,5 +189,3 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-
-    
