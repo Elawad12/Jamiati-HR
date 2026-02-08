@@ -170,6 +170,8 @@ const dictionary = {
             "Master": "ماجستير",
             "PhD": "دكتوراه",
             "Professional": "شهادة مهنية",
+            "Industrial": "شهادة صناعية",
+            "Craftsman": "شهادة حرفية",
             "NonAcademic": "شهادات غير أكاديمية"
         },
         "address": "العنوان (اختياري)",
@@ -631,3 +633,5 @@ const dictionary = {
 };
 
 export default dictionary;
+
+    

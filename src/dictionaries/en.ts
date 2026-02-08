@@ -170,6 +170,8 @@ const dictionary = {
             "Master": "Master's Degree",
             "PhD": "Doctorate (PhD)",
             "Professional": "Professional Certificate",
+            "Industrial": "Industrial Certificate",
+            "Craftsman": "Craftsman Certificate",
             "NonAcademic": "Non-academic Certificates"
         },
         "address": "Address (Optional)",
@@ -631,3 +633,5 @@ const dictionary = {
 };
 
 export default dictionary;
+
+    
