@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { useDictionary, useLang } from "@/components/dictionary-provider";
-import { useAuth, useUser, useDoc, useMemoFirebase } from "@/firebase";
+import { useAuth, useUser, useDoc, useMemoFirebase, useFirestore } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { doc } from "firebase/firestore";
@@ -20,10 +20,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const auth = useAuth();
+  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const [isBackupLive, setIsBackupLive] = useState(true);
   
-  const settingsDocRef = useMemoFirebase(() => doc(auth.app.options.projectId ? auth.app : null, 'settings', 'general'), [auth.app]);
+  const settingsDocRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, 'settings', 'general');
+  }, [firestore]);
   const { data: settingsData } = useDoc<any>(settingsDocRef);
 
 
