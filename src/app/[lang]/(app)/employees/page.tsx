@@ -7,6 +7,9 @@ import {
   Trash2,
 } from "lucide-react";
 import React from "react";
+import * as z from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -19,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -55,20 +59,31 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useDictionary } from "@/components/dictionary-provider";
+import { useDictionary, useLang } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+
+const deactivateSchema = z.object({
+  terminationDate: z.date({ required_error: 'Termination date is required.' }),
+  terminationReason: z.string().min(1, 'Termination reason is required.'),
+});
 
 
 export default function EmployeesPage() {
   const params = useParams();
   const lang = params.lang as Locale;
   const dict = useDictionary();
+  const langHook = useLang();
   const [addDialogOpen, setAddDialogOpen] = React.useState(false);
   const [editDialogOpen, setEditDialogOpen] = React.useState(false);
-  const [statusChangeDialogOpen, setStatusChangeDialogOpen] = React.useState(false);
+  const [activationDialogOpen, setActivationDialogOpen] = React.useState(false);
+  const [deactivateDialogOpen, setDeactivateDialogOpen] = React.useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<any | null>(null);
-  const [employeeToToggle, setEmployeeToToggle] = React.useState<any | null>(null);
+  const [employeeToActivate, setEmployeeToActivate] = React.useState<any | null>(null);
+  const [employeeToDeactivate, setEmployeeToDeactivate] = React.useState<any | null>(null);
   const [employeeToDelete, setEmployeeToDelete] = React.useState<any | null>(null);
   const [searchTerm, setSearchTerm] = React.useState("");
   const firestore = useFirestore();
@@ -89,23 +104,49 @@ export default function EmployeesPage() {
 
   const isLoading = employeesLoading || departmentsLoading || jobTitlesLoading || salaryGradesLoading;
   
-  const handleToggleStatusRequest = (employee: any) => {
-    setEmployeeToToggle(employee);
-    setStatusChangeDialogOpen(true);
+  const handleActivationRequest = (employee: any) => {
+    setEmployeeToActivate(employee);
+    setActivationDialogOpen(true);
+  };
+  
+  const handleDeactivationRequest = (employee: any) => {
+    setEmployeeToDeactivate(employee);
+    setDeactivateDialogOpen(true);
   };
 
-  const handleConfirmToggleStatus = () => {
-    if (!employeeToToggle || !firestore) return;
-    const newStatus = employeeToToggle.status === 'Active' ? 'Inactive' : 'Active';
-    const employeeDocRef = doc(firestore, 'employees', employeeToToggle.id);
-    updateDocumentNonBlocking(employeeDocRef, { status: newStatus });
+  const handleConfirmActivate = () => {
+    if (!employeeToActivate || !firestore) return;
+    const employeeDocRef = doc(firestore, 'employees', employeeToActivate.id);
+    updateDocumentNonBlocking(employeeDocRef, { status: 'Active' });
     toast({
-        title: dict.employees.toasts.statusUpdated,
-        description: dict.employees.toasts.statusUpdatedDescription.replace('{employeeName}', employeeToToggle.name).replace('{newStatus}', newStatus === 'Active' ? dict.dashboard.active : dict.dashboard.inactive),
+        title: dict.employees.toasts.statusActivated,
+        description: dict.employees.toasts.statusActivatedDescription.replace('{employeeName}', employeeToActivate.name),
     });
-    setStatusChangeDialogOpen(false);
-    setEmployeeToToggle(null);
+    setActivationDialogOpen(false);
+    setEmployeeToActivate(null);
   };
+
+  const deactivateForm = useForm<z.infer<typeof deactivateSchema>>({
+    resolver: zodResolver(deactivateSchema),
+    defaultValues: { terminationReason: '' }
+  });
+
+  function handleConfirmDeactivate(values: z.infer<typeof deactivateSchema>) {
+    if (!employeeToDeactivate || !firestore) return;
+    const employeeDocRef = doc(firestore, 'employees', employeeToDeactivate.id);
+    updateDocumentNonBlocking(employeeDocRef, { 
+      status: 'Inactive',
+      terminationDate: values.terminationDate,
+      terminationReason: values.terminationReason,
+    });
+    toast({
+        title: dict.employees.toasts.statusDeactivated,
+        description: dict.employees.toasts.statusDeactivatedDescription.replace('{employeeName}', employeeToDeactivate.name),
+    });
+    setDeactivateDialogOpen(false);
+    setEmployeeToDeactivate(null);
+    deactivateForm.reset();
+  }
 
 
   const handleEdit = (employee: any) => {
@@ -282,7 +323,7 @@ export default function EmployeesPage() {
                             <DropdownMenuItem onClick={() => handleViewProfile(employee.id)}>{dict.employees.actions.viewProfile}</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleEdit(employee)}>{dict.common.edit}</DropdownMenuItem>
                             <DropdownMenuItem 
-                                onClick={() => handleToggleStatusRequest(employee)}>
+                                onClick={() => employee.status === 'Active' ? handleDeactivationRequest(employee) : handleActivationRequest(employee)}>
                               {employee.status === 'Active' ? dict.employees.actions.deactivate : dict.employees.actions.activate}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
@@ -328,20 +369,90 @@ export default function EmployeesPage() {
           </DialogContent>
         </Dialog>
 
-        <AlertDialog open={statusChangeDialogOpen} onOpenChange={setStatusChangeDialogOpen}>
+        <AlertDialog open={activationDialogOpen} onOpenChange={setActivationDialogOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>{dict.employees.dialogs.statusChangeTitle}</AlertDialogTitle>
+              <AlertDialogTitle>{dict.employees.dialogs.activationTitle}</AlertDialogTitle>
               <AlertDialogDescription>
-                {dict.employees.dialogs.statusChangeDescription.replace('{employeeName}', employeeToToggle?.name).replace('{newStatus}', employeeToToggle?.status === 'Active' ? dict.dashboard.inactive : dict.dashboard.active)}
+                {dict.employees.dialogs.activationDescription.replace('{employeeName}', employeeToActivate?.name)}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setEmployeeToToggle(null)}>{dict.common.cancel}</AlertDialogCancel>
-              <AlertDialogAction onClick={handleConfirmToggleStatus}>{dict.common.confirm}</AlertDialogAction>
+              <AlertDialogCancel onClick={() => setEmployeeToActivate(null)}>{dict.common.cancel}</AlertDialogCancel>
+              <AlertDialogAction onClick={handleConfirmActivate}>{dict.common.confirm}</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        <Dialog open={deactivateDialogOpen} onOpenChange={setDeactivateDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{dict.employees.dialogs.deactivateTitle.replace('{employeeName}', employeeToDeactivate?.name || '')}</DialogTitle>
+              <DialogDescription>{dict.employees.dialogs.deactivateDescription}</DialogDescription>
+            </DialogHeader>
+            <Form {...deactivateForm}>
+              <form onSubmit={deactivateForm.handleSubmit(handleConfirmDeactivate)} className="space-y-4">
+                <FormField
+                    control={deactivateForm.control}
+                    name="terminationDate"
+                    render={({ field }) => {
+                        const dateValue = field.value ? new Date(field.value) : null;
+                        const [day, setDay] = React.useState(dateValue ? String(dateValue.getDate()) : '');
+                        const [month, setMonth] = React.useState(dateValue ? String(dateValue.getMonth() + 1) : '');
+                        const [year, setYear] = React.useState(dateValue ? String(dateValue.getFullYear()) : '');
+
+                        React.useEffect(() => {
+                            if (day && month && year) {
+                                const newDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+                                if (!isNaN(newDate.getTime()) && newDate.getTime() !== field.value?.getTime()) {
+                                    field.onChange(newDate);
+                                }
+                            } else if (field.value) {
+                                field.onChange(undefined);
+                            }
+                        }, [day, month, year, field]);
+                        
+                        const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
+                        const months = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: new Date(2000, i).toLocaleString(langHook, { month: 'long' }) }));
+                        const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
+
+                        return (
+                            <FormItem className="flex flex-col">
+                                <FormLabel>{dict.employees.dialogs.terminationDate}</FormLabel>
+                                <div className="flex gap-2">
+                                    <Select value={day} onValueChange={setDay}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder={dict.common.day} /></SelectTrigger></FormControl>
+                                        <SelectContent>{days.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                    <Select value={month} onValueChange={setMonth}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder={dict.common.month} /></SelectTrigger></FormControl>
+                                        <SelectContent>{months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                    <Select value={year} onValueChange={setYear}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder={dict.common.year} /></SelectTrigger></FormControl>
+                                        <SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                </div>
+                                <FormMessage />
+                            </FormItem>
+                        )
+                    }}
+                />
+                <FormField control={deactivateForm.control} name="terminationReason" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>{dict.employees.dialogs.terminationReason}</FormLabel>
+                        <FormControl><Textarea {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <div className="flex justify-end gap-2">
+                    <Button type="button" variant="outline" onClick={() => setDeactivateDialogOpen(false)}>{dict.common.cancel}</Button>
+                    <Button type="submit">{dict.common.confirm}</Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
 
         <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
           <AlertDialogContent>
@@ -360,3 +471,5 @@ export default function EmployeesPage() {
     </div>
   );
 }
+
+    

@@ -4,8 +4,11 @@ export const ExperienceCertificate = ({ employee, settings }: { employee: any, s
     if (!employee || !settings) return null;
 
     const today = format(new Date(), "MMMM dd, yyyy");
-    const hireDate = employee.hireDate ? format(employee.hireDate, "MMMM dd, yyyy") : "[Hire Date]";
+    const hireDate = employee.hireDate ? format(new Date(employee.hireDate), "MMMM dd, yyyy") : "[Hire Date]";
     const universityName = settings.universityName || "[University Name]";
+    const terminationDateText = employee.terminationDate
+        ? ` وحتى تاريخ ${format(new Date(employee.terminationDate), "MMMM dd, yyyy")}`
+        : " وحتى تاريخه";
 
     return (
         <div className="bg-white p-12 text-gray-800" dir="rtl">
@@ -27,7 +30,7 @@ export const ExperienceCertificate = ({ employee, settings }: { employee: any, s
 
             <main className="text-lg leading-loose">
                 <p>تشهد إدارة الموارد البشرية بـ <span className="font-bold">{universityName}</span> بأن السيد/ة: <span className="font-bold">{employee.name}</span></p>
-                <p>قد عمل لدينا بوظيفة <span className="font-bold">{employee.jobTitle}</span> اعتباراً من تاريخ <span className="font-bold">{hireDate}</span> وحتى تاريخه.</p>
+                <p>قد عمل لدينا بوظيفة <span className="font-bold">{employee.jobTitle}</span> اعتباراً من تاريخ <span className="font-bold">{hireDate}</span>{terminationDateText}.</p>
                 <p className="mt-4">وخلال فترة عمله/ها معنا، أظهر/ت تفانياً وإخلاصاً في العمل وكان/ت مثالاً للموظف المجتهد.</p>
                 <p className="mt-6">وقد أعطيت له/لها هذه الشهادة بناءً على طلبه/ها دون أدنى مسؤولية على الجامعة.</p>
             </main>
@@ -41,3 +44,5 @@ export const ExperienceCertificate = ({ employee, settings }: { employee: any, s
         </div>
     );
 }
+
+    

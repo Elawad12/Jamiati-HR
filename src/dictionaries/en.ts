@@ -98,14 +98,20 @@ const dictionary = {
             "addDescription": "Fill in the details below to add a new employee to the system.",
             "editTitle": "Edit Employee",
             "editDescription": "Update the details for this employee.",
-            "statusChangeTitle": "Are you absolutely sure?",
-            "statusChangeDescription": "This will change the status for {employeeName} to {newStatus}.",
+            "activationTitle": "Are you absolutely sure?",
+            "activationDescription": "This will change the status for {employeeName} to Active.",
+            "deactivateTitle": "Deactivate {employeeName}",
+            "deactivateDescription": "Please provide the termination date and reason.",
+            "terminationDate": "Termination Date",
+            "terminationReason": "Termination Reason",
             "deleteTitle": "Are you sure you want to delete this employee?",
             "deleteDescription": "This action cannot be undone. This will permanently delete the employee record for {employeeName}."
         },
         "toasts": {
-            "statusUpdated": "Status Updated",
-            "statusUpdatedDescription": "{employeeName}'s status has been changed to {newStatus}.",
+            "statusActivated": "Employee Activated",
+            "statusActivatedDescription": "{employeeName}'s status has been changed to Active.",
+            "statusDeactivated": "Employee Deactivated",
+            "statusDeactivatedDescription": "{employeeName}'s status has been changed to Inactive.",
             "employeeDeleted": "Employee Deleted",
             "employeeDeletedDescription": "{employeeName} has been permanently deleted.",
             "employeeAdded": "Employee Added",
@@ -339,8 +345,10 @@ const dictionary = {
             "salary": "Salary Reports",
             "employee": "Employee Data",
             "attendance": "Attendance",
-            "certificates": "Certificates"
+            "certificates": "Certificates",
+            "official": "Official Reports"
         },
+        "selectPayrollRun": "Select payroll period...",
         "salaryReport": {
             "title": "Salary Overview",
             "description": "Summary of salary distribution.",
@@ -395,8 +403,21 @@ const dictionary = {
             "types": {
                 "salary": "Salary Certificate",
                 "experience": "Experience Certificate",
-                "toWhom": "To Whom It May Concern Certificate"
+                "toWhom": "To Whom It May Concern Certificate",
+                "endOfService": "End of Service Certificate"
             }
+        },
+        "taxReport": {
+            "title": "Tax Report",
+            "description": "Export a report of tax deductions for a specific payroll period.",
+            "grossSalary": "Gross Salary",
+            "taxDeducted": "Tax Deducted"
+        },
+        "socialSecurityReport": {
+            "title": "Social Security Report",
+            "description": "Export a report of social security contributions for a specific payroll period.",
+            "grossSalary": "Gross Salary",
+            "ssDeducted": "SS Contribution"
         }
     },
     "certificates": {
@@ -408,7 +429,7 @@ const dictionary = {
         "experience": {
             "title": "Experience Certificate",
             "body1": "The Human Resources Department at {universityName} certifies that Mr./Ms.: {employeeName}",
-            "body2": "has worked with us as a {jobTitle} starting from {hireDate} until the date of this certificate.",
+            "body2": "has worked with us as a {jobTitle} starting from {hireDate}{terminationDateText}.",
             "body3": "During his/her tenure, he/she has shown dedication and diligence and was an exemplary employee."
         },
         "salary": {
@@ -422,6 +443,17 @@ const dictionary = {
             "body1": "To Whom It May Concern,",
             "body2": "The Human Resources Department at {universityName} certifies that Mr./Ms.: {employeeName}, is one of our employees, working as a {jobTitle} in the {department} department.",
             "body3": "This certificate has been issued upon his/her request to be presented to whom it may concern, without any liability on the part of the university."
+        },
+        "endOfService": {
+            "title": "End of Service Clearance",
+            "subject": "Subject: End of Service Clearance",
+            "recipient": "To: Director of the National Social Insurance Fund",
+            "respected": "Dear Sir,",
+            "body1": "With reference to the above subject, we would like to inform you that the below-mentioned:",
+            "body2": "has ended his/her service with {universityName} effective from {terminationDate}. He/She had joined us on {hireDate}.",
+            "body3": "We kindly request you to take the necessary action from your end to complete his/her insurance benefits settlement procedures.",
+            "employeeName": "Name: {name}",
+            "employeeJob": "Position: {job}"
         }
     },
     "settings": {
@@ -659,3 +691,5 @@ const dictionary = {
 };
 
 export default dictionary;
+
+    

@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, doc } from "firebase/firestore";
+import { collection, doc, query, where } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ import { PrintableContent } from "@/components/PrintableContent";
 import { SalaryCertificate } from "@/components/certificates/SalaryCertificate";
 import { ExperienceCertificate } from "@/components/certificates/ExperienceCertificate";
 import { ToWhomItMayConcernCertificate } from "@/components/certificates/ToWhomItMayConcernCertificate";
+import { EndOfServiceCertificate } from "@/components/certificates/EndOfServiceCertificate";
 import { useDictionary } from "@/components/dictionary-provider";
 import { Locale } from "@/i18n-config";
 import { useParams } from "next/navigation";
@@ -36,6 +37,9 @@ export default function ReportsPage() {
 
     // State for Salary Report
     const [salaryReportGroupBy, setSalaryReportGroupBy] = React.useState('department');
+    
+    // State for Official Reports
+    const [selectedRunId, setSelectedRunId] = React.useState<string | null>(null);
 
     // State for Employee Report Filters
     const [employeeFilters, setEmployeeFilters] = React.useState({
@@ -64,8 +68,17 @@ export default function ReportsPage() {
     
     const settingsDocRef = useMemoFirebase(() => doc(firestore, 'settings', 'general'), [firestore]);
     const { data: settingsData, isLoading: settingsLoading } = useDoc<any>(settingsDocRef);
+    
+    const payrollRunsQuery = useMemoFirebase(() => collection(firestore, 'payroll_runs'), [firestore]);
+    const { data: payrollRunsData, isLoading: payrollRunsLoading } = useCollection<any>(payrollRunsQuery);
 
-    const isLoading = employeesLoading || departmentsLoading || salaryGradesLoading || jobTitlesLoading || attendancesLoading || settingsLoading;
+    const payrollSlipsQuery = useMemoFirebase(() => {
+        if (!selectedRunId) return null;
+        return query(collection(firestore, 'payroll_slips'), where("payrollRunId", "==", selectedRunId));
+    }, [firestore, selectedRunId]);
+    const { data: payrollSlipsData, isLoading: slipsLoading } = useCollection<any>(payrollSlipsQuery);
+
+    const isLoading = employeesLoading || departmentsLoading || salaryGradesLoading || jobTitlesLoading || attendancesLoading || settingsLoading || payrollRunsLoading;
 
     // Memoized Reports Data
     const salaryReport = React.useMemo(() => {
@@ -160,10 +173,25 @@ export default function ReportsPage() {
                 department: department?.name || 'N/A',
                 jobTitle: jobTitle?.title || 'N/A',
                 hireDate: emp.hireDate?.toDate ? emp.hireDate.toDate() : new Date(),
+                terminationDate: emp.terminationDate?.toDate ? emp.terminationDate.toDate() : null,
                 salaryGrade: salaryGrade,
             }
         });
     }, [employeesData, departmentsData, jobTitlesData, salaryGradesData]);
+    
+    const officialReportData = React.useMemo(() => {
+      if (!payrollSlipsData || !employeesData) return { tax: [], ss: [] };
+      const taxData: any[] = [];
+      const ssData: any[] = [];
+      payrollSlipsData.forEach(slip => {
+        const employee = employeesData.find(e => e.id === slip.employeeId);
+        if (employee) {
+          taxData.push({ id: slip.id, name: slip.employeeName, nationalId: employee.nationalId, gross: slip.grossSalary, amount: slip.deductions?.tax || 0 });
+          ssData.push({ id: slip.id, name: slip.employeeName, nationalId: employee.nationalId, gross: slip.grossSalary, amount: slip.deductions?.socialSecurity || 0 });
+        }
+      });
+      return { tax: taxData, ss: ssData };
+    }, [payrollSlipsData, employeesData]);
 
     const selectedEmployeeData = fullEmployeeDetails.find(emp => emp.id === selectedEmployeeId);
 
@@ -171,6 +199,7 @@ export default function ReportsPage() {
         { value: 'salary', label: dict.reports.certificates.types.salary },
         { value: 'experience', label: dict.reports.certificates.types.experience },
         { value: 'to-whom-it-may-concern', label: dict.reports.certificates.types.toWhom },
+        { value: 'end-of-service', label: dict.reports.certificates.types.endOfService },
     ];
     const jobTypes = Object.entries(dict.employeeForm.jobTypes).map(([value, label]) => ({ value, label }));
 
@@ -183,6 +212,8 @@ export default function ReportsPage() {
                 return <ExperienceCertificate employee={selectedEmployeeData} settings={settingsData} />;
             case 'to-whom-it-may-concern':
                 return <ToWhomItMayConcernCertificate employee={selectedEmployeeData} settings={settingsData} />;
+            case 'end-of-service':
+                return <EndOfServiceCertificate employee={selectedEmployeeData} settings={settingsData} />;
             default:
                 return null;
         }
@@ -239,16 +270,25 @@ export default function ReportsPage() {
         ]);
         createCsv(headers, data, 'attendance_report.csv');
     };
+    
+    const handleDownloadOfficialReport = (type: 'tax' | 'ss') => {
+      const data = type === 'tax' ? officialReportData.tax : officialReportData.ss;
+      if (data.length === 0) return;
+      const headers = [dict.common.name, dict.employeeProfile.details.nationalId, dict.reports.taxReport.grossSalary, type === 'tax' ? dict.reports.taxReport.taxDeducted : dict.reports.socialSecurityReport.ssDeducted];
+      const csvData = data.map(row => [row.name, row.nationalId, row.gross.toString(), row.amount.toString()]);
+      createCsv(headers, csvData, `${type}_report.csv`);
+    };
 
   return (
     <>
       <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
         <PageHeader title={dict.reports.title} />
         <Tabs defaultValue="salary">
-          <TabsList className="grid w-full grid-cols-4 md:w-auto md:grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5 md:w-auto md:grid-cols-5">
             <TabsTrigger value="salary">{dict.reports.tabs.salary}</TabsTrigger>
             <TabsTrigger value="employee">{dict.reports.tabs.employee}</TabsTrigger>
             <TabsTrigger value="attendance">{dict.reports.tabs.attendance}</TabsTrigger>
+            <TabsTrigger value="official">{dict.reports.tabs.official}</TabsTrigger>
             <TabsTrigger value="certificates">{dict.reports.tabs.certificates}</TabsTrigger>
           </TabsList>
           <TabsContent value="salary">
@@ -470,6 +510,72 @@ export default function ReportsPage() {
               </CardContent>
             </Card>
           </TabsContent>
+          <TabsContent value="official">
+            <div className="grid gap-6">
+                <Card>
+                    <CardHeader className="flex-row items-start">
+                        <div className="grid gap-2 flex-1">
+                            <CardTitle>{dict.reports.taxReport.title}</CardTitle>
+                            <CardDescription>{dict.reports.taxReport.description}</CardDescription>
+                        </div>
+                        <div className="flex items-center gap-2">
+                             <Select onValueChange={setSelectedRunId}>
+                                <SelectTrigger className="w-[200px]">
+                                    <SelectValue placeholder={dict.reports.selectPayrollRun} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {payrollRunsData?.map(run => (
+                                        <SelectItem key={run.id} value={run.id}>
+                                            {format(run.paymentDate.toDate(), "MMMM yyyy")}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <Button size="sm" className="gap-1" onClick={() => handleDownloadOfficialReport('tax')} disabled={!selectedRunId || officialReportData.tax.length === 0}>
+                                <Download className="h-3.5 w-3.5" />
+                                <span>{dict.common.download}</span>
+                            </Button>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                         <Table>
+                            <TableHeader><TableRow><TableHead>{dict.common.name}</TableHead><TableHead>{dict.employeeProfile.details.nationalId}</TableHead><TableHead>{dict.reports.taxReport.grossSalary}</TableHead><TableHead>{dict.reports.taxReport.taxDeducted}</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {slipsLoading ? [...Array(3)].map((_,i) => <TableRow key={i}><TableCell colSpan={4}><Skeleton className="h-4 w-full"/></TableCell></TableRow>) 
+                                : officialReportData.tax.length > 0 ? officialReportData.tax.map(item => (
+                                    <TableRow key={item.id}><TableCell>{item.name}</TableCell><TableCell>{item.nationalId}</TableCell><TableCell>{item.gross.toLocaleString()}</TableCell><TableCell>{item.amount.toLocaleString()}</TableCell></TableRow>
+                                )) : <TableRow><TableCell colSpan={4} className="text-center h-24">{dict.reports.selectPayrollRun}</TableCell></TableRow>}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex-row items-start">
+                        <div className="grid gap-2 flex-1">
+                            <CardTitle>{dict.reports.socialSecurityReport.title}</CardTitle>
+                            <CardDescription>{dict.reports.socialSecurityReport.description}</CardDescription>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button size="sm" className="gap-1" onClick={() => handleDownloadOfficialReport('ss')} disabled={!selectedRunId || officialReportData.ss.length === 0}>
+                                <Download className="h-3.5 w-3.5" />
+                                <span>{dict.common.download}</span>
+                            </Button>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                       <Table>
+                            <TableHeader><TableRow><TableHead>{dict.common.name}</TableHead><TableHead>{dict.employeeProfile.details.nationalId}</TableHead><TableHead>{dict.reports.socialSecurityReport.grossSalary}</TableHead><TableHead>{dict.reports.socialSecurityReport.ssDeducted}</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {slipsLoading ? [...Array(3)].map((_,i) => <TableRow key={i}><TableCell colSpan={4}><Skeleton className="h-4 w-full"/></TableCell></TableRow>) 
+                                : officialReportData.ss.length > 0 ? officialReportData.ss.map(item => (
+                                    <TableRow key={item.id}><TableCell>{item.name}</TableCell><TableCell>{item.nationalId}</TableCell><TableCell>{item.gross.toLocaleString()}</TableCell><TableCell>{item.amount.toLocaleString()}</TableCell></TableRow>
+                                )) : <TableRow><TableCell colSpan={4} className="text-center h-24">{dict.reports.selectPayrollRun}</TableCell></TableRow>}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </div>
+          </TabsContent>
           <TabsContent value="certificates">
             <Card>
                 <CardHeader>
@@ -497,7 +603,7 @@ export default function ReportsPage() {
                             </SelectContent>
                         </Select>
                     </div>
-                    <Button onClick={() => setIsPreviewOpen(true)} disabled={!selectedEmployeeId || !selectedCertificate}>
+                    <Button onClick={() => setIsPreviewOpen(true)} disabled={!selectedEmployeeId || !selectedCertificate || (selectedCertificate === 'end-of-service' && selectedEmployeeData?.status === 'Active')}>
                         {dict.reports.certificates.preview}
                     </Button>
                 </CardContent>
@@ -519,3 +625,5 @@ export default function ReportsPage() {
     </>
   );
 }
+
+    

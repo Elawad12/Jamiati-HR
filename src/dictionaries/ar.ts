@@ -89,8 +89,8 @@ const dictionary = {
             "label": "الإجراءات",
             "viewProfile": "عرض الملف الشخصي",
             "edit": "تعديل",
-            "deactivate": "تعطيل",
-            "activate": "تفعيل",
+            "deactivate": "إنهاء الخدمة",
+            "activate": "إعادة تفعيل",
             "delete": "حذف"
         },
         "dialogs": {
@@ -98,14 +98,20 @@ const dictionary = {
             "addDescription": "املأ التفاصيل أدناه لإضافة موظف جديد إلى النظام.",
             "editTitle": "تعديل موظف",
             "editDescription": "تحديث تفاصيل هذا الموظف.",
-            "statusChangeTitle": "هل أنت متأكد تمامًا؟",
-            "statusChangeDescription": "سيؤدي هذا إلى تغيير حالة {employeeName} إلى {newStatus}.",
+            "activationTitle": "هل أنت متأكد تمامًا؟",
+            "activationDescription": "سيؤدي هذا إلى تغيير حالة {employeeName} إلى \"نشط\".",
+            "deactivateTitle": "إنهاء خدمة {employeeName}",
+            "deactivateDescription": "يرجى تحديد تاريخ وسبب إنهاء الخدمة.",
+            "terminationDate": "تاريخ إنهاء الخدمة",
+            "terminationReason": "سبب إنهاء الخدمة",
             "deleteTitle": "هل أنت متأكد من حذف هذا الموظف؟",
             "deleteDescription": "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف سجل الموظف {employeeName} بشكل دائم."
         },
         "toasts": {
-            "statusUpdated": "تم تحديث الحالة",
-            "statusUpdatedDescription": "تم تغيير حالة {employeeName} إلى {newStatus}.",
+            "statusActivated": "تم تفعيل الموظف",
+            "statusActivatedDescription": "تم تغيير حالة {employeeName} إلى نشط.",
+            "statusDeactivated": "تم إنهاء خدمة الموظف",
+            "statusDeactivatedDescription": "تم تغيير حالة {employeeName} إلى غير نشط.",
             "employeeDeleted": "تم حذف الموظف",
             "employeeDeletedDescription": "تم حذف {employeeName} بشكل دائم.",
             "employeeAdded": "تمت إضافة الموظف",
@@ -339,8 +345,10 @@ const dictionary = {
             "salary": "تقارير الرواتب",
             "employee": "بيانات الموظفين",
             "attendance": "الحضور",
-            "certificates": "الشهادات"
+            "certificates": "الشهادات",
+            "official": "التقارير الرسمية"
         },
+        "selectPayrollRun": "اختر فترة الرواتب...",
         "salaryReport": {
             "title": "نظرة عامة على الرواتب",
             "description": "ملخص توزيع الرواتب.",
@@ -395,8 +403,21 @@ const dictionary = {
             "types": {
                 "salary": "شهادة راتب",
                 "experience": "شهادة خبرة",
-                "toWhom": "شهادة لمن يهمه الأمر"
+                "toWhom": "شهادة لمن يهمه الأمر",
+                "endOfService": "شهادة إخلاء طرف"
             }
+        },
+        "taxReport": {
+            "title": "تقرير الضرائب",
+            "description": "تصدير تقرير خصم الضرائب لفترة رواتب محددة.",
+            "grossSalary": "الراتب الإجمالي",
+            "taxDeducted": "الضريبة المخصومة"
+        },
+        "socialSecurityReport": {
+            "title": "تقرير التأمينات الاجتماعية",
+            "description": "تصدير تقرير اشتراكات التأمينات الاجتماعية لفترة رواتب محددة.",
+            "grossSalary": "الراتب الإجمالي",
+            "ssDeducted": "اشتراك التأمينات"
         }
     },
     "certificates": {
@@ -408,7 +429,7 @@ const dictionary = {
         "experience": {
             "title": "شهادة خبرة",
             "body1": "تشهد إدارة الموارد البشرية بـ {universityName} بأن السيد/ة: {employeeName}",
-            "body2": "قد عمل لدينا بوظيفة {jobTitle} اعتباراً من تاريخ {hireDate} وحتى تاريخه.",
+            "body2": "قد عمل لدينا بوظيفة {jobTitle} اعتباراً من تاريخ {hireDate}{terminationDateText}.",
             "body3": "وخلال فترة عمله/ها معنا، أظهر/ت تفانياً وإخلاصاً في العمل وكان/ت مثالاً للموظف المجتهد."
         },
         "salary": {
@@ -422,6 +443,17 @@ const dictionary = {
             "body1": "إلى من يهمه الأمر،",
             "body2": "تشهد إدارة الموارد البشرية بـ {universityName} بأن السيد/ة: {employeeName}، هو/هي أحد موظفينا ويعمل بوظيفة {jobTitle} في قسم {department}.",
             "body3": "وقد أعطيت له/لها هذه الشهادة بناءً على طلبه/ها لتقديمها إلى من يهمه الأمر، دون أي مسؤولية على الجامعة."
+        },
+        "endOfService": {
+            "title": "إخلاء طرف",
+            "subject": "الموضوع: إخلاء طرف",
+            "recipient": "السيد/ مدير الصندوق القومي للتأمينات الاجتماعية،،،",
+            "respected": "المحترم،",
+            "body1": "بالإشارة إلى الموضوع أعلاه، نفيدكم بأن المذكور أدناه:",
+            "body2": "قد انتهت خدمته بـ {universityName} اعتباراً من تاريخ {terminationDate}. وكان قد التحق بالعمل لدينا بتاريخ {hireDate}.",
+            "body3": "نرجو التكرم بعمل اللازم من طرفكم لإكمال إجراءات تصفية مستحقاته التأمينية.",
+            "employeeName": "الاسم: {name}",
+            "employeeJob": "الوظيفة: {job}"
         }
     },
     "settings": {
@@ -659,3 +691,5 @@ const dictionary = {
 };
 
 export default dictionary;
+
+    
